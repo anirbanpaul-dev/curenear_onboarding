@@ -6,8 +6,13 @@
 // via @@map/@map; TypeScript field names stay camelCase. Provider tables keep their
 // original names until the provider phase.
 
+// generator client {
+//  provider = "prisma-client-js"
+// }
+
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
 }
 
 datasource db {
