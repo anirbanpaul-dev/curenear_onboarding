@@ -252,7 +252,7 @@ function MultiFilterMenu<T extends string>({
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         className={cn(
-          'inline-flex h-10 w-full items-center justify-between gap-1.5 rounded-md border bg-card px-3 text-sm transition-colors hover:bg-accent/60 sm:h-9 sm:w-auto sm:justify-start',
+          'inline-flex h-10 w-full items-center justify-between gap-1.5 rounded-md border bg-card px-3 text-sm transition-colors hover:bg-accent/60 sm:w-auto sm:justify-start',
           selected.length > 0 && 'border-primary/40 bg-primary/5',
         )}
       >
@@ -459,6 +459,7 @@ function DirectoryInner() {
     if (window.innerWidth < 1024) {
       setColumnVisibility({
         location: false,
+        staff: false,
         documents: false,
         licence: false,
         submitted_at: false,
@@ -817,7 +818,7 @@ function DirectoryInner() {
               </span>
               <Input
                 id="directory-search"
-                className="h-9 pl-9"
+                className="h-10 pl-9"
                 placeholder="Search name, mobile or code"
                 value={form.q}
                 aria-label="Search providers"
@@ -854,7 +855,7 @@ function DirectoryInner() {
 
             <div className="relative">
               <Input
-                className="h-10 w-full font-mono sm:h-9 sm:w-36"
+                className="h-10 w-full font-mono sm:w-36"
                 placeholder="PIN or prefix"
                 aria-label="PIN code filter"
                 value={form.pin}
@@ -880,7 +881,7 @@ function DirectoryInner() {
             <Button
               variant="outline"
               size="sm"
-              className="h-10 w-full sm:h-9 sm:w-auto"
+              className="h-10 w-full sm:w-auto"
               onClick={() => setDrawerOpen(true)}
             >
               <SlidersIcon />
@@ -894,15 +895,16 @@ function DirectoryInner() {
 
             <Button
               size="sm"
-              className="col-span-2 h-10 w-full sm:col-span-1 sm:h-9 sm:w-auto"
+              className="col-span-2 h-10 w-full sm:col-span-1 sm:w-auto"
               onClick={() => applyForm()}
             >
               Apply
             </Button>
 
-            <div className="col-span-2 flex items-center gap-1.5 sm:col-auto sm:ml-auto">
+            {/* Tools get their own row, so the filter row never wraps oddly. */}
+            <div className="order-first col-span-2 flex items-center justify-end gap-1.5 sm:w-full">
               <details className="relative">
-                <summary className="flex h-9 cursor-pointer list-none items-center gap-1 rounded-md border bg-card px-2.5 text-xs hover:bg-accent/60">
+                <summary className="flex h-10 cursor-pointer list-none items-center gap-1 rounded-md border bg-card px-2.5 text-xs hover:bg-accent/60">
                   Views
                   <svg viewBox="0 0 16 16" fill="none" className="h-3 w-3 text-muted-foreground">
                     <path
@@ -980,7 +982,7 @@ function DirectoryInner() {
                 <summary
                   aria-label="Choose columns"
                   title="Choose columns"
-                  className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-md border bg-card hover:bg-accent/60"
+                  className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-md border bg-card hover:bg-accent/60"
                 >
                   <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4" aria-hidden="true">
                     <path
@@ -1016,7 +1018,7 @@ function DirectoryInner() {
                 <summary
                   aria-label="Export"
                   title="Export"
-                  className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-md border bg-card hover:bg-accent/60"
+                  className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-md border bg-card hover:bg-accent/60"
                 >
                   <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4" aria-hidden="true">
                     <path

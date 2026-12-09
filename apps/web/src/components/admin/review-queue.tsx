@@ -130,7 +130,7 @@ export function ReviewQueue() {
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
             <select
               aria-label="Provider type"
-              className="col-span-1 h-10 w-full rounded-md border border-input bg-card px-2 text-sm sm:h-9 sm:w-auto"
+              className="col-span-1 h-10 w-full rounded-md border border-input bg-card px-2 text-sm sm:w-auto"
               value={filters.providerType}
               onChange={(event) =>
                 setFilters((current) => ({
@@ -149,7 +149,7 @@ export function ReviewQueue() {
             </select>
             <Input
               aria-label="PIN code"
-              className="h-10 w-full font-mono sm:h-9 sm:w-36"
+              className="h-10 w-full font-mono sm:w-36"
               value={filters.pin}
               inputMode="numeric"
               placeholder="PIN or prefix"
@@ -163,7 +163,7 @@ export function ReviewQueue() {
             />
             <select
               aria-label="Onboarding staff"
-              className="col-span-1 h-10 w-full rounded-md border border-input bg-card px-2 text-sm sm:h-9 sm:w-auto"
+              className="col-span-1 h-10 w-full rounded-md border border-input bg-card px-2 text-sm sm:w-auto"
               value={filters.staff}
               onChange={(event) =>
                 setFilters((current) => ({ ...current, staff: event.target.value, page: 1 }))
@@ -176,7 +176,7 @@ export function ReviewQueue() {
                 </option>
               ))}
             </select>
-            <label className="flex h-10 items-center gap-2 rounded-md border bg-card px-3 text-sm sm:h-9">
+            <label className="col-span-2 flex h-10 items-center gap-2 rounded-md border bg-card px-3 text-sm sm:col-span-1 sm:w-auto">
               <input
                 type="checkbox"
                 checked={filters.assignedToMe}
@@ -193,7 +193,7 @@ export function ReviewQueue() {
             <Button
               size="sm"
               variant="outline"
-              className="col-span-2 h-10 w-full sm:col-span-1 sm:h-9 sm:w-auto"
+              className="col-span-2 h-10 w-full sm:col-span-1 sm:w-auto"
               onClick={() => setSettingsOpen((open) => !open)}
             >
               SLA thresholds
