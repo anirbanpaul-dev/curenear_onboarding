@@ -644,7 +644,14 @@ function DirectoryInner() {
         header: 'Provider',
         cell: (info) => (
           <div className="min-w-56 max-w-80">
-            <p className="truncate font-medium">{info.getValue() ?? 'Untitled draft'}</p>
+            {/* A real link: it opens the detail page even before the table hydrates. */}
+            <Link
+              href={`/admin/providers/${info.row.original.id}`}
+              onClick={(event) => event.stopPropagation()}
+              className="block truncate font-medium hover:underline"
+            >
+              {info.getValue() ?? 'Untitled draft'}
+            </Link>
             <p className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
               <span className="font-mono">{info.row.original.code}</span>
               {info.row.original.tradeName ? (
