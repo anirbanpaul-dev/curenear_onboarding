@@ -6,7 +6,8 @@ import type {
   Repositories,
 } from '@curenear/shared';
 import { createInMemoryRepositories } from '@/test/in-memory';
-import { createRegistrationService } from './registration-service';
+import { createInMemoryRateLimiter } from '@/server/auth/rate-limiter';
+import { createRegistrationService, REGISTER_RATE_LIMIT } from './registration-service';
 
 const ctx = { requestId: 'req-register', ipAddress: '203.0.113.5', userAgent: 'vitest' };
 
@@ -63,6 +64,7 @@ function setup() {
   const service = createRegistrationService({
     repositories: fullRepositories,
     unitOfWork: { transaction: (work) => work(fullRepositories) },
+    rateLimiter: createInMemoryRateLimiter(),
     now: () => new Date('2026-12-09T10:00:00.000Z'),
     newId: () => {
       counter += 1;
@@ -100,6 +102,21 @@ describe('provider self-registration', () => {
     await service.registerProvider(input, ctx);
 
     await expect(service.registerProvider(input, ctx)).rejects.toThrow(/already exists/);
+  });
+
+  it('refuses a burst of registrations from one address', async () => {
+    const { service, store } = setup();
+
+    for (let index = 0; index < REGISTER_RATE_LIMIT.limit; index += 1) {
+      await service.registerProvider({ ...input, email: `burst${index}@curenear.test` }, ctx);
+    }
+    expect(store.users).toHaveLength(REGISTER_RATE_LIMIT.limit);
+
+    await expect(
+      service.registerProvider({ ...input, email: 'burst-over@curenear.test' }, ctx),
+    ).rejects.toThrow(/Too many registration attempts/);
+    // The refused call must not create a sixth account.
+    expect(store.users).toHaveLength(REGISTER_RATE_LIMIT.limit);
   });
 
   it('refuses a password that breaks the policy', async () => {

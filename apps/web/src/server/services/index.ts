@@ -47,6 +47,8 @@ function build() {
   });
 
   const onboarding = createProviderOnboardingService(deps);
+  // One limiter for every public auth entry point; swap for Redis on a fleet.
+  const rateLimiter = createInMemoryRateLimiter();
 
   return {
     directory: createAdminDirectoryService(deps),
@@ -72,7 +74,7 @@ function build() {
       scanEnabled: env.DOCUMENT_SCAN_ENABLED,
     }),
     users: createUserService(deps),
-    registration: createRegistrationService(deps),
+    registration: createRegistrationService({ ...deps, rateLimiter }),
     notifications: createNotificationService(deps),
     system: createSystemService(deps),
     exports: createExportService({
@@ -98,8 +100,7 @@ function build() {
       newId: deps.newId,
       appUrl: env.APP_URL,
       email,
-      // Swap for Redis when the portal runs on more than one node.
-      rateLimiter: createInMemoryRateLimiter(),
+      rateLimiter,
     }),
   };
 }

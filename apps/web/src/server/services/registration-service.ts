@@ -7,7 +7,14 @@ import {
   type RegisterProviderInput,
   type UserRecord,
 } from '@curenear/shared';
+import type { RateLimiter } from '@/server/auth/rate-limiter';
 import type { RequestContext, ServiceDeps } from './service-deps';
+
+/**
+ * Self-registration is rare, so the window is generous but the count is low.
+ * The limiter is the same instance the sign-in route uses.
+ */
+export const REGISTER_RATE_LIMIT = { limit: 5, windowMs: 60 * 60 * 1000 } as const;
 
 /**
  * Public self-registration. One call creates the provider's login and a draft
@@ -30,15 +37,31 @@ function isUniqueViolation(error: unknown): boolean {
 }
 
 export function createRegistrationService(
-  deps: Pick<ServiceDeps, 'repositories' | 'unitOfWork' | 'now' | 'newId'>,
+  deps: Pick<ServiceDeps, 'repositories' | 'unitOfWork' | 'now' | 'newId'> & {
+    rateLimiter: RateLimiter;
+  },
 ) {
-  const { repositories, unitOfWork, now, newId } = deps;
+  const { repositories, unitOfWork, now, newId, rateLimiter } = deps;
 
   return {
     async registerProvider(
       input: RegisterProviderInput,
       ctx: RequestContext,
     ): Promise<RegisteredProvider> {
+      const at = now();
+
+      // Same limiter as sign-in: an anonymous caller cannot create accounts in a loop.
+      const limit = await rateLimiter.consume(`register:${ctx.ipAddress ?? 'unknown'}`, {
+        ...REGISTER_RATE_LIMIT,
+        now: at,
+      });
+      if (!limit.allowed) {
+        throw new AppError(
+          'RATE_LIMITED',
+          'Too many registration attempts from this network. Try again later.',
+        );
+      }
+
       const email = input.email.toLowerCase();
 
       const passwordCheck = checkPassword(input.password, email);
