@@ -633,6 +633,7 @@ function DirectoryInner() {
             aria-label={`Select ${row.original.code}`}
             checked={row.getIsSelected()}
             disabled={!row.getCanSelect()}
+            className="relative z-10"
             onChange={row.getToggleSelectedHandler()}
           />
         ),
@@ -648,7 +649,7 @@ function DirectoryInner() {
             <Link
               href={`/admin/providers/${info.row.original.id}`}
               onClick={(event) => event.stopPropagation()}
-              className="block truncate font-medium hover:underline"
+              className="relative z-10 block truncate font-medium hover:underline"
             >
               {info.getValue() ?? 'Untitled draft'}
             </Link>
@@ -700,7 +701,7 @@ function DirectoryInner() {
           info.row.original.createdByName ? (
             <Link
               href={`/admin/staff/${info.row.original.createdByUserId}`}
-              className="group inline-flex items-center gap-2 text-sm"
+              className="group relative z-10 inline-flex items-center gap-2 text-sm"
               onClick={(event) => event.stopPropagation()}
             >
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-secondary text-[10px] font-semibold text-secondary-foreground">
@@ -748,10 +749,18 @@ function DirectoryInner() {
       columnHelper.display({
         id: 'open',
         header: '',
-        cell: () => (
-          <span aria-hidden="true" className="text-muted-foreground">
-            ›
-          </span>
+        cell: (info) => (
+          // Covers the whole row: the row opens without waiting for hydration,
+          // and closing this link moves the mouse off the row.
+          <Link
+            href={`/admin/providers/${info.row.original.id}`}
+            aria-label={`Open ${info.row.original.legalName ?? info.row.original.code}`}
+            className="absolute inset-0 flex items-center justify-end pr-4"
+          >
+            <span aria-hidden="true" className="text-muted-foreground">
+              ›
+            </span>
+          </Link>
         ),
         enableSorting: false,
         enableHiding: false,
@@ -1107,12 +1116,7 @@ function DirectoryInner() {
             {table.getRowModel().rows.map((row) => (
               <TableRow
                 key={row.id}
-                className="group cursor-pointer odd:bg-card even:bg-secondary/10"
-                onClick={(event) => {
-                  const target = event.target as HTMLElement;
-                  if (target.closest('a, button, input, label, summary')) return;
-                  router.push(`/admin/providers/${row.original.id}`);
-                }}
+                className="group relative cursor-pointer odd:bg-card even:bg-secondary/10 hover:bg-accent/40"
               >
                 {row.getVisibleCells().map((cell) => (
                   <TableCell
@@ -1120,6 +1124,8 @@ function DirectoryInner() {
                     className={cn(
                       'px-3 py-2.5',
                       cell.column.id === 'open' && 'w-6 pr-4 text-right',
+                      // Everything clickable sits above the row-wide link.
+                      ['select', 'legal_name', 'staff'].includes(cell.column.id) && 'relative',
                     )}
                   >
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
