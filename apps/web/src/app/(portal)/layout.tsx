@@ -1,7 +1,6 @@
 import { can, type RbacPermission } from '@curenear/shared';
 import { requireUser } from '@/server/session';
-import { MobileNav, Sidebar, type NavItem } from '@/components/portal/sidebar';
-import { TopBar } from '@/components/portal/top-bar';
+import { AppShell, type NavItem } from '@/components/portal/app-shell';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,13 +41,13 @@ export default async function PortalLayout({ children }: { children: React.React
     .map(({ href, label }) => ({ href, label }));
 
   return (
-    <div className="min-h-screen">
-      <TopBar name={session.user.name} email={session.user.email} role={session.user.role} />
-      <div className="mx-auto flex w-full max-w-7xl flex-col md:flex-row">
-        <Sidebar items={visible} />
-        <MobileNav items={visible} />
-        <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 sm:py-8">{children}</main>
-      </div>
-    </div>
+    <AppShell
+      items={visible}
+      name={session.user.name}
+      email={session.user.email}
+      role={session.user.role}
+    >
+      {children}
+    </AppShell>
   );
 }

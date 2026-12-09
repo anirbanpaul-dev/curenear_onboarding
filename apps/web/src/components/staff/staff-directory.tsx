@@ -115,7 +115,7 @@ function MultiFilterMenu<T extends string>({
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         className={cn(
-          'inline-flex h-9 items-center gap-1.5 rounded-md border bg-card px-3 text-sm transition-colors hover:bg-accent/60',
+          'inline-flex h-10 w-full items-center justify-between gap-1.5 rounded-md border bg-card px-3 text-sm transition-colors hover:bg-accent/60 sm:h-9 sm:w-auto sm:justify-start',
           selected.length > 0 && 'border-primary/40 bg-primary/5',
         )}
       >
@@ -140,7 +140,7 @@ function MultiFilterMenu<T extends string>({
             className="fixed inset-0 z-30 cursor-default"
             onClick={() => setOpen(false)}
           />
-          <div className="absolute left-0 z-40 mt-1 w-60 rounded-lg border bg-card p-2 shadow-lg">
+          <div className="fixed inset-x-0 bottom-0 z-40 max-h-[80vh] overflow-y-auto rounded-t-2xl border-t bg-card p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] shadow-xl sm:absolute sm:inset-auto sm:left-0 sm:top-full sm:mt-1 sm:max-h-80 sm:w-60 sm:overflow-visible sm:rounded-lg sm:border sm:p-2 sm:pb-2">
             <div className="max-h-72 space-y-0.5 overflow-y-auto">
               {options.map((option) => (
                 <label
@@ -353,9 +353,9 @@ export function StaffDirectory() {
     <div className="space-y-3">
       <Card className="shadow-sm">
         <CardContent className="space-y-3 p-3">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
             <Input
-              className="h-9 min-w-0 flex-1 sm:min-w-48 md:max-w-[15rem]"
+              className="col-span-2 h-10 min-w-0 sm:h-9 sm:flex-1 sm:min-w-48 sm:max-w-[15rem]"
               placeholder="Search name, mobile, registration or code"
               aria-label="Search my providers"
               value={form.q}
@@ -391,7 +391,7 @@ export function StaffDirectory() {
 
             <div className="relative">
               <Input
-                className="h-9 w-28 font-mono"
+                className="h-10 w-full font-mono sm:h-9 sm:w-28"
                 placeholder="PIN or prefix"
                 aria-label="PIN code filter"
                 value={form.pin}
@@ -414,7 +414,12 @@ export function StaffDirectory() {
               ) : null}
             </div>
 
-            <Button variant="outline" size="sm" className="h-9" onClick={() => setDrawerOpen(true)}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-10 w-full sm:h-9 sm:w-auto"
+              onClick={() => setDrawerOpen(true)}
+            >
               Filters
               {advancedCount > 0 ? (
                 <span className="ml-1 rounded-full bg-primary px-1.5 text-[10px] font-semibold text-primary-foreground">
@@ -423,7 +428,11 @@ export function StaffDirectory() {
               ) : null}
             </Button>
 
-            <Button size="sm" className="h-9" onClick={() => applyForm()}>
+            <Button
+              size="sm"
+              className="col-span-2 h-10 w-full sm:col-span-1 sm:h-9 sm:w-auto"
+              onClick={() => applyForm()}
+            >
               Apply
             </Button>
           </div>

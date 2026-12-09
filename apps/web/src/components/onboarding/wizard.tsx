@@ -77,6 +77,7 @@ export function OnboardingWizard({
   const saveHandlers = useRef(new Map<string, () => Promise<void>>());
   const [version, setVersion] = useState(initial.organization.version);
   const [consentOverview, setConsentOverview] = useState<ConsentOverviewDto | null>(null);
+  const [stepsOpen, setStepsOpen] = useState(false);
 
   const organization = detail.organization;
   const editable = isOwnerEditableStatus(organization.status) && !conflict;
@@ -217,11 +218,15 @@ export function OnboardingWizard({
 
   const readOnly = !editable;
 
-  // One tap on a step: switch to it and close the phone menu.
+  // One tap on a step: switch to it and close the step sheet.
   function selectStep(key: string, event: MouseEvent<HTMLButtonElement>): void {
     setActiveKey(key);
     event.currentTarget.closest('details')?.removeAttribute('open');
+    setStepsOpen(false);
   }
+
+  const goTo = (index: number): void =>
+    setActiveKey(steps[Math.min(steps.length - 1, Math.max(0, index))]?.key ?? activeKey);
 
   const stepButton = (key: string, label: string, badge: React.ReactNode): React.ReactNode => (
     <button
@@ -270,37 +275,74 @@ export function OnboardingWizard({
   );
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
-      <aside className="space-y-3 lg:sticky lg:top-4 lg:self-start">
-        <div>
-          <p className="text-xs text-muted-foreground">Progress</p>
-          <div className="mt-1 h-2 overflow-hidden rounded-full bg-secondary">
-            <div className="h-full bg-primary transition-all" style={{ width: `${progress}%` }} />
+    <div className="grid gap-6 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-8">
+      <aside className="hidden lg:sticky lg:top-20 lg:block lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto">
+        <div className="space-y-4 rounded-xl border bg-card p-4 shadow-sm">
+          <div>
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Progress
+              </p>
+              <p className="text-sm font-semibold tabular-nums">{progress}%</p>
+            </div>
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-secondary">
+              <div
+                className="h-full rounded-full bg-primary transition-all"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">
+              {completed} of {sections.length} sections complete
+            </p>
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {completed} of {sections.length} sections complete · {progress}%
-          </p>
-        </div>
-        {/* Phones and tablets: one line for the current step, opened on a tap,
-            so the form is not pushed below a long list of sections. */}
-        <details className="rounded-md border bg-card lg:hidden">
-          <summary className="cursor-pointer list-none px-3 py-2.5">
-            <span className="block truncate text-sm font-medium">
-              Step {Math.max(1, activeIndex + 1)} of {steps.length}:{' '}
-              {steps[activeIndex]?.title ?? 'Sections'}
-            </span>
-            <span className="block text-xs text-muted-foreground">Tap to change the step</span>
-          </summary>
-          <nav aria-label="Form sections" className="border-t p-1">
+          <nav aria-label="Form sections" className="-mx-1 border-t pt-3">
             {stepsNav}
           </nav>
-        </details>
-        <nav aria-label="Form sections" className="hidden lg:block">
-          {stepsNav}
-        </nav>
+        </div>
       </aside>
 
-      <div className="min-w-0 space-y-6 pb-24">
+      <div className="min-w-0 space-y-5 pb-28 lg:pb-24">
+        {/*
+         * Phones and tablets: one bar for the current step. The whole list
+         * opens in a sheet, so the form sits right under the header and staff
+         * move through the wizard with Back and Next.
+         */}
+        <div className="sticky top-14 z-20 -mx-3 border-b bg-background/95 px-3 py-2 backdrop-blur sm:-mx-5 sm:px-5 lg:hidden">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setStepsOpen(true)}
+              aria-expanded={stepsOpen}
+              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border bg-card px-3 text-sm font-medium shadow-sm"
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className="h-4 w-4 text-muted-foreground"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+              >
+                <path strokeLinecap="round" d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+              Steps
+            </button>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium">
+                {steps[activeIndex]?.title ?? 'Sections'}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Step {Math.max(1, activeIndex + 1)} of {steps.length} · {progress}% complete
+              </p>
+            </div>
+          </div>
+          <div className="mt-2 h-1 overflow-hidden rounded-full bg-secondary">
+            <div
+              className="h-full rounded-full bg-primary transition-all"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+        </div>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-xs uppercase tracking-wide text-muted-foreground">
@@ -511,33 +553,38 @@ export function OnboardingWizard({
           />
         ) : null}
 
-        <footer className="fixed inset-x-0 bottom-0 z-20 border-t bg-card/95 px-3 py-3 backdrop-blur sm:px-4 lg:left-auto lg:right-0 lg:w-[calc(100%-16rem)]">
-          <div className="mx-auto flex max-w-4xl items-center justify-between gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={activeIndex <= 0}
-              onClick={() => setActiveKey(steps[Math.max(0, activeIndex - 1)]?.key ?? activeKey)}
-            >
-              Back
-            </Button>
-            <div className="flex gap-2">
+        <footer className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:left-auto lg:right-0 lg:w-[calc(100%-17rem)]">
+          <div className="mx-auto w-full max-w-5xl px-3 py-2.5 sm:px-5 lg:px-6">
+            <div className="flex items-center gap-2">
               <Button
                 variant="outline"
-                size="sm"
+                className="h-10 shrink-0"
+                disabled={activeIndex <= 0}
+                onClick={() => goTo(activeIndex - 1)}
+              >
+                Back
+              </Button>
+              <Button
+                variant="ghost"
+                className="h-10 shrink-0"
                 disabled={readOnly || activeKey === 'review'}
                 onClick={() => void saveDraft()}
               >
                 Save draft
               </Button>
               <Button
-                size="sm"
+                className="h-10 min-w-0 flex-1 sm:ml-auto sm:flex-none sm:min-w-40 sm:max-w-72"
                 disabled={activeIndex >= steps.length - 1}
-                onClick={() =>
-                  setActiveKey(steps[Math.min(steps.length - 1, activeIndex + 1)]?.key ?? activeKey)
-                }
+                onClick={() => goTo(activeIndex + 1)}
               >
-                Next
+                <span className="truncate sm:hidden">
+                  {activeIndex >= steps.length - 1 ? 'Last step' : 'Next'}
+                </span>
+                <span className="hidden truncate sm:inline">
+                  {activeIndex >= steps.length - 1
+                    ? 'Last step'
+                    : `Next: ${steps[activeIndex + 1]?.title ?? ''}`}
+                </span>
               </Button>
             </div>
           </div>
@@ -549,6 +596,45 @@ export function OnboardingWizard({
           </Link>
         </p>
       </div>
+
+      {stepsOpen ? (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <button
+            type="button"
+            aria-label="Close the step list"
+            onClick={() => setStepsOpen(false)}
+            className="absolute inset-0 h-full w-full bg-slate-950/40"
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Onboarding steps"
+            className="absolute inset-x-0 bottom-0 max-h-[80vh] overflow-y-auto rounded-t-2xl border-t bg-card p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] shadow-xl"
+          >
+            <div className="mb-3 flex items-start justify-between gap-3">
+              <div>
+                <p className="text-sm font-semibold">Steps</p>
+                <p className="text-xs text-muted-foreground">
+                  {completed} of {sections.length} sections complete
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setStepsOpen(false)}
+                className="h-10 shrink-0 rounded-lg px-3 text-sm text-muted-foreground hover:bg-accent"
+              >
+                Close
+              </button>
+            </div>
+            <div className="h-1 overflow-hidden rounded-full bg-secondary">
+              <div className="h-full rounded-full bg-primary" style={{ width: `${progress}%` }} />
+            </div>
+            <nav aria-label="Form sections" className="mt-3">
+              {stepsNav}
+            </nav>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

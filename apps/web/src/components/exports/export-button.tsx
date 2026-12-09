@@ -63,7 +63,7 @@ export function ExportButton({
         </Button>
         <Link
           href="/exports"
-          className="text-xs text-muted-foreground underline-offset-4 hover:underline"
+          className="hidden text-xs text-muted-foreground underline-offset-4 hover:underline sm:inline"
         >
           Exports
         </Link>

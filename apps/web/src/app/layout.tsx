@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Noto_Sans } from 'next/font/google';
 import './globals.css';
 import { AppQueryProvider } from './providers';
@@ -8,6 +8,13 @@ const notoSans = Noto_Sans({
   variable: '--font-sans',
   display: 'swap',
 });
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: '#187993',
+};
 
 export const metadata: Metadata = {
   title: 'CureNear Provider Onboarding',

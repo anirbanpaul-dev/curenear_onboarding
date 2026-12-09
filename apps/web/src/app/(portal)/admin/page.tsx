@@ -22,6 +22,8 @@ import {
   TableRow,
 } from '@/components/ui/card';
 import { buttonVariants } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
+import { StatCard } from '@/components/ui/stat-card';
 
 export const dynamic = 'force-dynamic';
 
@@ -57,56 +59,47 @@ export default async function AdminOverviewPage() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Overview</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Every provider onboarded into CureNear, across all staff members.
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Link href="/admin/providers" className={buttonVariants({ variant: 'outline' })}>
-            Open directory
-          </Link>
-          <Link href="/staff/providers/new" className={buttonVariants()}>
-            Onboard a provider
-          </Link>
-        </div>
-      </div>
+      <PageHeader
+        title="Overview"
+        description="Every provider onboarded into CureNear, across all staff members."
+        actions={
+          <>
+            <Link href="/admin/providers" className={buttonVariants({ variant: 'outline' })}>
+              Open directory
+            </Link>
+            <Link href="/staff/providers/new" className={buttonVariants()}>
+              Onboard a provider
+            </Link>
+          </>
+        }
+      />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader>
-            <CardDescription>Total providers</CardDescription>
-            <CardTitle className="text-3xl">
-              {overview.meta.total.toLocaleString('en-IN')}
-            </CardTitle>
-            <p className="text-xs text-muted-foreground">All live onboarding records</p>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardDescription>Awaiting review</CardDescription>
-            <CardTitle className="text-3xl">{awaitingReview.toLocaleString('en-IN')}</CardTitle>
-            <p className="text-xs text-muted-foreground">Submitted or under review</p>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardDescription>Approved</CardDescription>
-            <CardTitle className="text-3xl">
-              {statusCount('APPROVED').toLocaleString('en-IN')}
-            </CardTitle>
-            <p className="text-xs text-muted-foreground">Live provider records</p>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardDescription>Missing documents</CardDescription>
-            <CardTitle className="text-3xl">{missing.meta.total.toLocaleString('en-IN')}</CardTitle>
-            <p className="text-xs text-muted-foreground">Required document gaps</p>
-          </CardHeader>
-        </Card>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <StatCard
+          label="Total providers"
+          value={overview.meta.total.toLocaleString('en-IN')}
+          hint="All live onboarding records"
+          href="/admin/providers"
+        />
+        <StatCard
+          label="Awaiting review"
+          value={awaitingReview.toLocaleString('en-IN')}
+          hint="Submitted or under review"
+          href="/admin/providers?status=SUBMITTED,UNDER_REVIEW"
+        />
+        <StatCard
+          label="Approved"
+          value={statusCount('APPROVED').toLocaleString('en-IN')}
+          hint="Live provider records"
+          href="/admin/providers?status=APPROVED"
+        />
+        <StatCard
+          label="Missing documents"
+          value={missing.meta.total.toLocaleString('en-IN')}
+          hint="Required document gaps"
+          href="/admin/providers?missingDocuments=true"
+          emphasis
+        />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">

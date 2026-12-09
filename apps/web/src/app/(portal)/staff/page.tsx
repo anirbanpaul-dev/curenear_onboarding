@@ -17,6 +17,8 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { buttonVariants } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
+import { StatCard } from '@/components/ui/stat-card';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,18 +29,6 @@ function monthLabel(key: string): string {
     month: 'long',
     year: 'numeric',
   });
-}
-
-function Stat({ label, value, hint }: { label: string; value: number | string; hint?: string }) {
-  return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardDescription>{label}</CardDescription>
-        <CardTitle className="text-3xl tabular-nums">{value}</CardTitle>
-        {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
-      </CardHeader>
-    </Card>
-  );
 }
 
 function Distribution({
@@ -83,30 +73,41 @@ export default async function StaffHomePage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Overview</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Welcome back, {session.user.name}. This page only counts providers you onboarded.
-          </p>
-        </div>
-        <Link href="/staff/providers/new" className={buttonVariants()}>
-          Onboard a provider
-        </Link>
-      </div>
+      <PageHeader
+        title="Overview"
+        description={`Welcome back, ${session.user.name}. This page only counts providers you onboarded.`}
+        actions={
+          <Link href="/staff/providers/new" className={buttonVariants()}>
+            Onboard a provider
+          </Link>
+        }
+      />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <StatCard
           label="My providers"
           value={dashboard.total}
           hint={`${dashboard.draftCount} still in draft`}
+          href="/staff/providers"
         />
-        <Stat label="Drafts" value={count('DRAFT')} hint="Editable now" />
-        <Stat label="Awaiting review" value={awaitingReview} hint="Submitted or under review" />
-        <Stat
+        <StatCard
+          label="Drafts"
+          value={count('DRAFT')}
+          hint="Editable now"
+          href="/staff/providers?status=DRAFT"
+        />
+        <StatCard
+          label="Awaiting review"
+          value={awaitingReview}
+          hint="Submitted or under review"
+          href="/staff/providers?status=SUBMITTED,UNDER_REVIEW"
+        />
+        <StatCard
           label="Changes requested"
           value={count('CHANGES_REQUESTED')}
           hint="Returned by a reviewer"
+          href="/staff/providers?status=CHANGES_REQUESTED"
+          emphasis
         />
       </div>
 
