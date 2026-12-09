@@ -232,7 +232,7 @@ export function createReviewService(
         repositories.reviews.assignment(id),
         repositories.reviews.verifications(id),
         repositories.reviews.comments(id),
-        repositories.onboarding.listDocuments(id),
+        repositories.documents.listByOwner('provider_organization', id),
         repositories.onboarding.listLocations(id),
         repositories.onboarding.listContacts(id),
         repositories.onboarding.listLicences(id),
@@ -419,13 +419,15 @@ export function createReviewService(
           checklist.total > 0 &&
           checklist.blocking === 0 &&
           (row.status === 'SUBMITTED' || row.status === 'UNDER_REVIEW'),
+        // Uploaded files live in `documents`; only there does the id resolve to a
+        // download URL, and only there is the scan/verification status recorded.
         documents: documents.map((document) => ({
           id: document.id,
           fileName: document.fileName,
-          documentTypeName: document.role ?? 'Document',
-          role: document.role,
-          status: 'UPLOADED',
-          url: `/api/v1/providers/${id}/documents/${document.id}`,
+          documentTypeName: document.documentTypeName,
+          role: document.documentTypeCode,
+          status: document.status,
+          url: `/api/v1/documents/${document.id}/download-url`,
         })),
         sections,
         canSuspend: row.status === 'APPROVED',

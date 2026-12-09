@@ -134,6 +134,21 @@ export function ReviewDetailView({ initial }: { initial: ReviewDetail }) {
     });
   }
 
+  // Documents are never served directly: ask for a short-lived download URL first.
+  async function openDocument(document: ReviewDetail['documents'][number]) {
+    setError(null);
+    try {
+      const response = await fetch(`/api/v1/documents/${document.id}/download-url`);
+      const body = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(body?.error?.message ?? 'Could not open the document');
+      }
+      window.open(body.data.url as string, '_blank', 'noopener,noreferrer');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not open the document');
+    }
+  }
+
   async function addComment(sectionKey: string) {
     const bodyText = comments[sectionKey]?.trim() ?? '';
     if (bodyText.length < 3) {
@@ -417,19 +432,18 @@ export function ReviewDetailView({ initial }: { initial: ReviewDetail }) {
                 <p className="text-xs text-muted-foreground">No documents uploaded.</p>
               ) : (
                 detail.documents.map((document) => (
-                  <a
+                  <button
                     key={document.id}
-                    href={document.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center justify-between gap-2 rounded border p-2 text-xs hover:bg-accent"
+                    type="button"
+                    onClick={() => void openDocument(document)}
+                    className="flex w-full items-center justify-between gap-2 rounded border p-2 text-left text-xs hover:bg-accent"
                   >
                     <span className="min-w-0">
                       <span className="block truncate font-medium">{document.fileName}</span>
                       <span className="text-muted-foreground">{document.documentTypeName}</span>
                     </span>
                     <span aria-hidden="true">↗</span>
-                  </a>
+                  </button>
                 ))
               )}
             </CardContent>
