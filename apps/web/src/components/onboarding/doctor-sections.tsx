@@ -6,6 +6,7 @@ import { api } from '@/lib/api-client';
 import { Button } from '@/components/ui/button';
 import { FieldRenderer } from './field-renderer';
 import { isFieldVisible } from './section-values';
+import { scheduleProblem } from './schedule-editor';
 import type { SectionEditorProps } from './sections';
 import type { DoctorPracticeDto, OrganizationDetailDto, OrganizationDto } from '@/lib/types';
 
@@ -216,6 +217,32 @@ function initialPracticeValues(
   return values;
 }
 
+/** Required practice answers, so the form can say what is still missing. */
+function practiceMissing(values: Record<string, unknown>): string[] {
+  const missing: string[] = [];
+  if (!values.prac_type) missing.push('practice type');
+  const address = (values.prac_location ?? {}) as Record<string, unknown>;
+  const line1 = typeof address.line1 === 'string' ? address.line1.trim() : '';
+  const city = typeof address.city === 'string' ? address.city.trim() : '';
+  const pin = typeof address.pin === 'string' ? address.pin.trim() : '';
+  if (!line1 || !city || pin.length !== 6) {
+    missing.push('location (address line 1, city and 6-digit PIN code)');
+  }
+  if (values.prac_fee === undefined || values.prac_fee === null || values.prac_fee === '') {
+    missing.push('consultation fee');
+  }
+  if (!String(values.prac_contact ?? '').trim()) missing.push('public appointment contact');
+  if (!Array.isArray(values.prac_timings) || values.prac_timings.length === 0) {
+    missing.push('at least one consultation session');
+  }
+  return missing;
+}
+
+function listText(items: readonly string[]): string {
+  if (items.length <= 1) return items[0] ?? '';
+  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+}
+
 function emptyPractice(items: readonly PracticeItem[]): Record<string, unknown> {
   const values: Record<string, unknown> = {};
   for (const item of items) {
@@ -232,6 +259,13 @@ export function DoctorPracticeSection(props: SectionEditorProps) {
   const [clinics, setClinics] = useState<OrganizationDto[]>([]);
   const [status, setStatus] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
+  // Sessions without a start or an end time are not saved.
+  const timingsProblem = draft ? scheduleProblem(draft.values.prac_timings) : null;
+  const practiceMissingValues = draft ? practiceMissing(draft.values) : [];
+  const practiceProblem =
+    practiceMissingValues.length > 0
+      ? `Add ${listText(practiceMissingValues)} before saving this practice.`
+      : null;
 
   useEffect(() => {
     api
@@ -252,7 +286,8 @@ export function DoctorPracticeSection(props: SectionEditorProps) {
   async function save(): Promise<void> {
     if (!draft || props.disabled) return;
     const value = draft.values;
-    if (!value.prac_type || !value.prac_location || !value.prac_contact || !value.prac_fee) return;
+    if (scheduleProblem(value.prac_timings)) return;
+    if (practiceMissing(value).length > 0) return;
     const fee = Number(value.prac_fee);
     if (!Number.isFinite(fee)) return;
     const payload = {
@@ -418,8 +453,17 @@ export function DoctorPracticeSection(props: SectionEditorProps) {
               );
             })}
           </div>
+          {practiceProblem ? (
+            <p role="alert" className="text-xs font-medium text-destructive">
+              {practiceProblem}
+            </p>
+          ) : null}
           <div className="flex gap-2">
-            <Button size="sm" onClick={() => void save()} disabled={props.disabled}>
+            <Button
+              size="sm"
+              onClick={() => void save()}
+              disabled={props.disabled || Boolean(timingsProblem) || Boolean(practiceProblem)}
+            >
               Save practice
             </Button>
             <Button

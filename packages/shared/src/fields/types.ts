@@ -47,6 +47,12 @@ export interface FieldValidation {
   minLength?: number;
   /** Allowed values for `select` and `multiselect`. */
   options?: readonly string[];
+  /**
+   * Key of another field whose value picks the option group. `doc_specialization`
+   * reads `doc_specialty` through `subSpecialtiesFor`, so the form narrows the
+   * list to the specialty the doctor picked.
+   */
+  optionSource?: string;
   min?: number;
   max?: number;
   integer?: boolean;

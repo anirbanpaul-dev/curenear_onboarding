@@ -109,8 +109,8 @@ export const doctorDefinition: ProviderTypeDefinition = {
       // separate list below so the two are not mixed up.
       qualifications('doc_specialization', 'Specializations (sub-specialty)', 'multiselect', {
         storage: { kind: 'related', table: 'doctor_profiles' },
-        help: 'Narrower specializations practised, for example interventional cardiology.',
-        validation: { options: medicalSubSpecialties },
+        help: 'Narrower specializations under the recognized specialty, for example interventional cardiology under cardiology.',
+        validation: { options: medicalSubSpecialties, optionSource: 'doc_specialty' },
       }),
       qualifications('doc_subspecialty', 'Areas of interest', 'multiselect', {
         help: 'Clinical interests only. These are not used as the doctor’s specialization.',
