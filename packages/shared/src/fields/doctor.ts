@@ -6,6 +6,7 @@ import {
   insuranceTypes,
   languages,
   medicalSpecialties,
+  medicalSubSpecialties,
   practiceTypes,
   registrationCouncils,
   required,
@@ -103,7 +104,16 @@ export const doctorDefinition: ProviderTypeDefinition = {
         conditionNote: 'Must match a recognised specialty.',
         todo: 'The spec marks this "C" without a condition; the portal treats it as optional on submit.',
       }),
-      qualifications('doc_subspecialty', 'Super-specialty / areas of interest', 'multiselect', {
+      // The broad specialty above is the qualification; this field records the
+      // narrower specializations the doctor practises. Areas of interest are a
+      // separate list below so the two are not mixed up.
+      qualifications('doc_specialization', 'Specializations (sub-specialty)', 'multiselect', {
+        storage: { kind: 'related', table: 'doctor_profiles' },
+        help: 'Narrower specializations under the recognized specialty, for example interventional cardiology under cardiology.',
+        validation: { options: medicalSubSpecialties, optionSource: 'doc_specialty' },
+      }),
+      qualifications('doc_subspecialty', 'Areas of interest', 'multiselect', {
+        help: 'Clinical interests only. These are not used as the doctor’s specialization.',
         validation: { options: medicalSpecialties },
       }),
       qualifications('doc_specialty_doc', 'Specialty qualification certificate', 'file', {
@@ -111,7 +121,11 @@ export const doctorDefinition: ProviderTypeDefinition = {
         storage: { kind: 'related', table: 'provider_documents', role: 'specialty' },
         conditionNote: 'Required when a specialty qualification is claimed.',
       }),
+      // Derived, never entered: counted from the MBBS completion year so it
+      // stays correct without anyone updating it each year.
       qualifications('doc_experience_years', 'Years of experience', 'number', {
+        computed: 'experience_years',
+        help: 'Calculated from the MBBS degree year and updated automatically.',
         validation: { min: 0, max: 80, integer: true },
       }),
       qualifications('doc_languages', 'Languages', 'multiselect', {

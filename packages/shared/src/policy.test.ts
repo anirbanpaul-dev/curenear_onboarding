@@ -6,6 +6,7 @@ import type { Actor } from './policy';
 const admin: Actor = { userId: 'admin-1', role: 'ADMIN' };
 const staff: Actor = { userId: 'staff-1', role: 'STAFF' };
 const otherStaff: Actor = { userId: 'staff-2', role: 'STAFF' };
+const provider: Actor = { userId: 'provider-1', role: 'PROVIDER' };
 
 describe('central RBAC policy', () => {
   it('lets an admin perform every permission with full scope', () => {
@@ -18,6 +19,44 @@ describe('central RBAC policy', () => {
       const decision = authorize(admin, permission);
       expect(decision.allowed).toBe(true);
       expect(decision.scope).toBe('all');
+    }
+  });
+
+  it('scopes a provider to its own organization in every state', () => {
+    for (const status of ['draft', 'submitted', 'live', 'suspended'] as const) {
+      const decision = authorize(provider, 'provider:read', {
+        ownerUserId: provider.userId,
+        status,
+      });
+      expect(decision.allowed).toBe(true);
+      expect(decision.scope).toBe('own');
+    }
+    expect(
+      authorize(provider, 'provider:read', { ownerUserId: otherStaff.userId, status: 'draft' })
+        .allowed,
+    ).toBe(false);
+  });
+
+  it('lets a provider edit and submit only while the application is open', () => {
+    expect(
+      authorize(provider, 'provider:update', { ownerUserId: provider.userId, status: 'draft' })
+        .allowed,
+    ).toBe(true);
+    expect(
+      authorize(provider, 'provider:submit', {
+        ownerUserId: provider.userId,
+        status: 'changes_requested',
+      }).allowed,
+    ).toBe(true);
+    expect(
+      authorize(provider, 'provider:update', { ownerUserId: provider.userId, status: 'live' })
+        .allowed,
+    ).toBe(false);
+  });
+
+  it('denies a provider review, administration and other providers', () => {
+    for (const permission of ['provider:review', 'provider:verify', 'user:create'] as const) {
+      expect(authorize(provider, permission).allowed).toBe(false);
     }
   });
 

@@ -6,6 +6,10 @@ const SESSION_COOKIE = process.env.SESSION_COOKIE_NAME ?? 'curenear_session';
 
 /** Reachable without a session cookie; each page decides what it needs. */
 const PUBLIC_PATHS = new Set([
+  // Public site: what CureNear is, and provider self-registration.
+  '/',
+  '/register',
+  '/register/',
   '/login',
   '/forgot-password',
   '/reset-password',

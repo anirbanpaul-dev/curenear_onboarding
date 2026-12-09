@@ -6,11 +6,12 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api-client';
 import { Button } from '@/components/ui/button';
+import type { Role } from '@curenear/shared';
 
 export interface TopBarProps {
   name: string;
   email: string;
-  role: 'ADMIN' | 'STAFF';
+  role: Role;
 }
 
 export function TopBar({ name, email, role }: TopBarProps) {
@@ -76,7 +77,11 @@ export function TopBar({ name, email, role }: TopBarProps) {
           <span className="text-right">
             <span className="block text-sm font-medium leading-tight">{name}</span>
             <span className="block text-xs uppercase tracking-wide text-muted-foreground">
-              {role === 'ADMIN' ? 'Administrator' : 'Onboarding staff'}
+              {role === 'ADMIN'
+                ? 'Administrator'
+                : role === 'PROVIDER'
+                  ? 'Service provider'
+                  : 'Onboarding staff'}
             </span>
           </span>
           <span aria-hidden="true" className="text-muted-foreground">

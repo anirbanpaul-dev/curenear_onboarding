@@ -17,12 +17,16 @@ export default async function LoginPage() {
         <BrandLogo size={36} />
         <h1 className="mt-4 text-2xl font-semibold">Provider onboarding portal</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Internal access for CureNear administrators and onboarding staff.
+          Sign in to continue your provider application, or to manage onboarding as CureNear staff.
         </p>
       </div>
       <LoginForm />
       <p className="mt-6 text-xs text-muted-foreground">
-        Accounts are created by an administrator. Providers do not sign in to this portal.
+        Staff accounts are created by an administrator. A service provider can{' '}
+        <a href="/register" className="underline underline-offset-4">
+          register here
+        </a>
+        .
       </p>
     </main>
   );

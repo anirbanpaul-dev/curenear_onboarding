@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, type ReactNode } from 'react';
-import { indianStates } from '@curenear/shared';
+import { experienceYearsFor, indianStates, subSpecialtiesFor } from '@curenear/shared';
 import type { DocumentRequirement, ProviderField, ProviderType } from '@curenear/shared';
 import { api } from '@/lib/api-client';
 import { Input, Select } from '@/components/ui/input';
@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { DocumentUploader } from '@/components/documents/document-uploader';
 import { isFieldRequired, isFieldVisible } from './section-values';
+import { WeekScheduleEditor } from './schedule-editor';
 import type { DocumentDto, DocumentTypeDto, OrganizationDetailDto } from '@/lib/types';
 
 /** Typed values for one form section: strings, numbers, booleans, arrays, objects. */
@@ -28,6 +29,13 @@ export interface FieldRendererProps {
 }
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+/** A repeater of `day`/`start`/`end` rows is a doctor's weekly schedule. */
+function isWeeklySchedule(field: ProviderField): boolean {
+  if (field.type !== 'repeater') return false;
+  const keys = new Set((field.items ?? []).map((item) => item.key));
+  return keys.has('day') && keys.has('start') && keys.has('end');
+}
 
 function textValue(value: FieldValue): string {
   if (value === undefined || value === null) return '';
@@ -456,36 +464,65 @@ function RepeaterInput({
 
 /**
  * Master document codes are kebab-case (`profile-logo`) while registry keys are
- * snake_case (`profile_logo`), so the two are compared with separators removed.
+ * snake_case (`profile_logo`), so the two are compared word by word. A trailing
+ * `s` is dropped so `doctor_photo` matches `profile-photos`.
  */
-function normalizedDocumentCode(value: string): string {
-  return value.toLowerCase().replace(/[^a-z0-9]/g, '');
+function documentTokens(value: string): string[] {
+  return value
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((token) => token !== '' && token.length > 1)
+    .map((token) => (token.endsWith('s') ? token.slice(0, -1) : token));
 }
 
-/** The master document type that belongs to a registry file field, if any. */
+/**
+ * The master document type that belongs to a registry file field. The field key,
+ * its storage role and its label are compared with the type code and name; the
+ * best word match wins. No confident match returns null, so the form asks the
+ * user to pick a type instead of silently choosing the first one in the list.
+ */
 function documentTypeForField(
   types: DocumentTypeDto[],
   field: ProviderField,
 ): DocumentTypeDto | null {
-  const keys = [field.key, field.storage.kind === 'related' ? field.storage.role : null]
-    .filter((value): value is string => Boolean(value))
-    .map(normalizedDocumentCode);
-  return types.find((type) => keys.includes(normalizedDocumentCode(type.code))) ?? null;
+  const role = field.storage.kind === 'related' ? field.storage.role : null;
+  const fieldTokens = new Set(
+    [field.key, role, field.label]
+      .filter((value): value is string => Boolean(value))
+      .flatMap(documentTokens),
+  );
+  let best: DocumentTypeDto | null = null;
+  let bestScore = 0;
+  let tie = false;
+  for (const type of types) {
+    const typeTokens = new Set([...documentTokens(type.code), ...documentTokens(type.name)]);
+    const score = [...typeTokens].filter((token) => fieldTokens.has(token)).length;
+    if (score > bestScore) {
+      best = type;
+      bestScore = score;
+      tie = false;
+    } else if (score === bestScore && score > 0 && type.id !== best?.id) {
+      tie = true;
+    }
+  }
+  return bestScore > 0 && !tie ? best : null;
 }
 
 function FileField({
   field,
   providerType,
   ownerId,
+  disabled = false,
   onLinked,
 }: {
   field: ProviderField;
   providerType: FieldRendererProps['providerType'];
   ownerId?: string;
+  disabled?: boolean;
   onLinked?: () => void | Promise<void>;
 }) {
   const [types, setTypes] = useState<DocumentTypeDto[]>([]);
-  const [matchedType, setMatchedType] = useState<DocumentTypeDto | null>(null);
   const [typeId, setTypeId] = useState('');
   const [uploaded, setUploaded] = useState<string | null>(null);
   const [linkError, setLinkError] = useState<string | null>(null);
@@ -525,9 +562,9 @@ function FileField({
       .then((response) => {
         setTypes(response.data);
         const matched = documentTypeForField(response.data, field);
-        setMatchedType(matched);
-        const initial = matched ?? response.data[0] ?? null;
-        setTypeId((current) => current || (initial?.id ?? ''));
+        // Only a confident match is pre-selected. Otherwise the user picks the
+        // type, so a file cannot be uploaded under the wrong heading.
+        setTypeId((current) => current || (matched?.id ?? ''));
       })
       .catch(() => undefined);
   }, [field.key, providerType]);
@@ -536,7 +573,9 @@ function FileField({
     return <p className="text-sm text-muted-foreground">Save the draft before uploading files.</p>;
   }
 
-  const documentType = types.find((type) => type.id === typeId) ?? matchedType ?? types[0] ?? null;
+  // A single available type needs no question; two or more need a choice.
+  const documentType =
+    types.find((type) => type.id === typeId) ?? (types.length === 1 ? types[0] : null);
   const requirement: DocumentRequirement = {
     key: field.key,
     label: field.label,
@@ -549,13 +588,22 @@ function FileField({
   return (
     <div className="space-y-2">
       {types.length > 1 ? (
-        <Select value={typeId} onChange={(event) => setTypeId(event.target.value)}>
-          {types.map((type) => (
-            <option key={type.id} value={type.id}>
-              {type.name}
-            </option>
-          ))}
-        </Select>
+        <div className="space-y-1">
+          <Label htmlFor={`type-${field.key}`}>Document type</Label>
+          <Select
+            id={`type-${field.key}`}
+            value={typeId}
+            disabled={disabled}
+            onChange={(event) => setTypeId(event.target.value)}
+          >
+            <option value="">Choose the document type</option>
+            {types.map((type) => (
+              <option key={type.id} value={type.id}>
+                {type.name}
+              </option>
+            ))}
+          </Select>
+        </div>
       ) : null}
       {documentType ? (
         <DocumentUploader
@@ -570,6 +618,10 @@ function FileField({
           }}
           onUploaded={(document) => void linkToChecklist(document)}
         />
+      ) : types.length > 1 ? (
+        <p className="text-sm text-muted-foreground">
+          Choose the document type before uploading this file.
+        </p>
       ) : (
         <p className="text-sm text-muted-foreground">No document type is available yet.</p>
       )}
@@ -591,6 +643,24 @@ export function FieldRenderer({
   onLinked,
 }: FieldRendererProps) {
   if (!isFieldVisible(field, values, providerType)) return null;
+
+  // A derived value is shown, never edited: the years come from the saved
+  // qualification rows, so the field keeps itself up to date.
+  if (field.computed === 'experience_years') {
+    const years = experienceYearsFor(values.doc_qualifications);
+    const id = `field-${field.key}`;
+    return (
+      <div className={compact ? 'space-y-1' : 'space-y-1.5'}>
+        <Label htmlFor={id}>{field.label}</Label>
+        <p id={id} className="text-sm font-medium" data-testid="computed-experience">
+          {years === null
+            ? 'Shown once the MBBS degree year is saved'
+            : `${years} year${years === 1 ? '' : 's'}`}
+        </p>
+        {field.help ? <p className="text-xs text-muted-foreground">{field.help}</p> : null}
+      </div>
+    );
+  }
 
   const required = isFieldRequired(field, values);
   const id = `field-${field.key}`;
@@ -630,9 +700,17 @@ export function FieldRenderer({
       break;
     case 'multiselect': {
       const selected = Array.isArray(value) ? value.map(String) : [];
+      // A field with `optionSource` lists only the group that the answer in that
+      // field belongs to. Values saved earlier stay visible so they can be removed.
+      const source = field.validation?.optionSource;
+      const pool = source ? subSpecialtiesFor(textValue(values[source])) : options;
+      const shown =
+        pool.length > 0
+          ? [...pool, ...selected.filter((entry) => !pool.includes(entry))]
+          : selected;
       control = (
         <div className="space-y-1">
-          {options.map((option) => (
+          {shown.map((option) => (
             <label key={option} className="flex items-center gap-2 text-sm">
               <input
                 type="checkbox"
@@ -649,6 +727,11 @@ export function FieldRenderer({
               {option}
             </label>
           ))}
+          {field.validation?.optionSource && pool.length === 0 ? (
+            <p className="text-xs text-muted-foreground">
+              Choose the recognized specialty to list its specializations.
+            </p>
+          ) : null}
         </div>
       );
       break;
@@ -793,21 +876,22 @@ export function FieldRenderer({
       );
       break;
     case 'repeater':
-      control =
-        field.key.endsWith('hours') || field.key.endsWith('_hours') ? (
-          <OperatingHoursEditor value={value} onChange={set} disabled={disabled} />
-        ) : (
-          <RepeaterInput
-            field={field}
-            value={value}
-            values={values}
-            onChange={set}
-            providerType={providerType}
-            disabled={disabled}
-            ownerId={ownerId}
-            onLinked={onLinked}
-          />
-        );
+      control = isWeeklySchedule(field) ? (
+        <WeekScheduleEditor value={value} onChange={set} disabled={disabled} />
+      ) : field.key.endsWith('hours') || field.key.endsWith('_hours') ? (
+        <OperatingHoursEditor value={value} onChange={set} disabled={disabled} />
+      ) : (
+        <RepeaterInput
+          field={field}
+          value={value}
+          values={values}
+          onChange={set}
+          providerType={providerType}
+          disabled={disabled}
+          ownerId={ownerId}
+          onLinked={onLinked}
+        />
+      );
       break;
     case 'file':
       control = (
@@ -815,6 +899,7 @@ export function FieldRenderer({
           field={field}
           providerType={providerType}
           ownerId={ownerId}
+          disabled={disabled}
           onLinked={onLinked}
         />
       );

@@ -2,7 +2,7 @@ import type { OrganizationStatus } from './provider-lifecycle';
 
 /** Canonical domain enumerations. Values are the public API contract (lowercase). */
 
-export const roleValues = ['ADMIN', 'STAFF'] as const;
+export const roleValues = ['ADMIN', 'STAFF', 'PROVIDER'] as const;
 export type Role = (typeof roleValues)[number];
 
 /** Staff account states shown in the admin staff directory. */

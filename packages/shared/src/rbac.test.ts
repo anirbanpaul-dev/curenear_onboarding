@@ -4,6 +4,7 @@ import { can, homePathFor, permissionsFor } from './rbac';
 const admin = { id: 'admin-1', role: 'ADMIN' as const };
 const staff = { id: 'staff-1', role: 'STAFF' as const };
 const otherStaff = { id: 'staff-2', role: 'STAFF' as const };
+const provider = { id: 'provider-1', role: 'PROVIDER' as const };
 
 describe('rbac permission matrix', () => {
   it('gives administrators every permission', () => {
@@ -51,5 +52,26 @@ describe('rbac permission matrix', () => {
   it('maps each role to its home route', () => {
     expect(homePathFor(admin)).toBe('/admin');
     expect(homePathFor(staff)).toBe('/staff');
+    expect(homePathFor(provider)).toBe('/portal');
+  });
+
+  it('lets a provider work on its own organization only', () => {
+    expect(permissionsFor(provider)).toEqual([
+      'provider.read.own',
+      'provider.update.own',
+      'provider.submit.own',
+    ]);
+    expect(can(provider, 'provider.read.own', { ownerUserId: provider.id, status: 'draft' })).toBe(
+      true,
+    );
+    expect(
+      can(provider, 'provider.read.own', { ownerUserId: otherStaff.id, status: 'draft' }),
+    ).toBe(false);
+    expect(
+      can(provider, 'provider.update.own', { ownerUserId: provider.id, status: 'submitted' }),
+    ).toBe(false);
+    expect(can(provider, 'provider.create')).toBe(false);
+    expect(can(provider, 'provider.read.all')).toBe(false);
+    expect(can(provider, 'staff.manage')).toBe(false);
   });
 });

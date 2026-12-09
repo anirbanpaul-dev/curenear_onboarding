@@ -1142,10 +1142,8 @@ name explicitly.
 
 - Each draft is created and appears under Providers with status **DRAFT**.
 - Every section saves without a validation error and the sidebar progress rises as sections complete.
-- Review and submit shows no missing required fields and no missing documents for seven of the eight
-  records when the values above are entered as written. **Pharmacy 2 stops at Review** because it answers
-  "Delivery offered: No" — see the first point below. Switch that answer to Yes and fill the delivery
-  fields if you want to submit it too.
+- Review and submit shows no missing required fields and no missing documents for all eight records when
+  the values above are entered as written, including Pharmacy 2's "Delivery offered: No".
 - Submitting moves the provider to **SUBMITTED** and the form becomes read-only; an administrator can then
   approve or request changes.
 - The clinic's **Doctors** screen is separate from the clinic form and can be left empty for this test.
@@ -1153,19 +1151,10 @@ name explicitly.
 
 ### Known app behaviour to be aware of while testing
 
-1. **A required Yes/No question answered "No" reads as unanswered.** `assessCompleteness` treats a
-   boolean `false` as "not filled". Several questions in this file are required booleans, so answering
-   them "No" keeps the section incomplete and blocks submission even though the form saved:
-   - Diagnostic centre: **NABL accredited?** and **Home collection requested** — answered `Yes` above.
-   - Care provider: **Uses subcontractors or staffing agencies?** — answered `Yes` above.
-   - Pharmacy: **Cold-chain products handled?**, **Pharmacist works full time** and **Delivery offered**
-     are required. Pharmacy 2 deliberately answers **Delivery offered: No**, so that record shows
-     `ph_delivery` under Missing required items and cannot be submitted as written; answer Yes (and add
-     delivery PINs, hours, courier and charges) to take it through submit.
-   - Every type: **Publish photograph**, the declarations, and the DPCO/labour declarations must be
-     ticked.
-   This is a completeness bug in `packages/shared/src/provider-completeness.ts`
-   (`isPresentValue` returns `false` for the boolean `false`), not a problem with the data above.
+1. **A required Yes/No question answered "No" used to block submission.** Fixed on 9 December 2026:
+   `isPresentValue` in `packages/shared/src/provider-completeness.ts` now treats a saved boolean as
+   present, so an answered "No" is no longer reported as missing. A required boolean with no saved key
+   is still reported, and every declaration and photograph tick still must be answered.
 2. **Clinics have no partner agreement template yet** (`packages/shared/src/consents.ts` has doctor,
    pharmacy, diagnostic centre and care provider only). The consent screen still requires publication
    permission, the privacy notice and every declaration, but no agreement block appears.

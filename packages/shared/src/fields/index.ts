@@ -29,6 +29,8 @@ export {
   reportAccessOptions,
   contactRoles,
   serviceKinds,
+  subSpecialtiesBySpecialty,
+  subSpecialtiesFor,
   fieldsForSection,
   section,
   sub,

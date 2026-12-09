@@ -81,7 +81,10 @@ export function isPresentValue(value: unknown): boolean {
   if (value === undefined || value === null) return false;
   if (typeof value === 'string') return value.trim() !== '';
   if (typeof value === 'number') return Number.isFinite(value);
-  if (typeof value === 'boolean') return value;
+  // A saved `false` is an answer ("No"), not an empty value. Booleans only reach
+  // the snapshot when the provider ticked or cleared the box, so `false` must
+  // count as present or an answered-No required question blocks submission.
+  if (typeof value === 'boolean') return true;
   if (Array.isArray(value)) return value.length > 0;
   if (typeof value === 'object') return Object.keys(value as Record<string, unknown>).length > 0;
   return false;

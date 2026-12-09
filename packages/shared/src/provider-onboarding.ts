@@ -31,6 +31,10 @@ export interface ProviderOrganizationRecord {
   profileData: Record<string, unknown>;
   publicationConsents: Record<string, unknown>;
   createdByUserId: string;
+  /** The provider's own login after self-registration; null for staff drafts. */
+  ownerUserId: string | null;
+  /** Staff member the admin handed this provider to. */
+  assignedStaffUserId: string | null;
   submittedAt: Date | null;
   approvedAt: Date | null;
   approvedByUserId: string | null;
@@ -123,6 +127,8 @@ export interface DoctorProfileRecord {
   systemOfMedicine: string;
   specialtyId: string | null;
   specialtyName: string | null;
+  /** Narrower specializations (`doc_specialization`), separate from interests. */
+  specialization: string[];
   qualifications: Array<Record<string, unknown>>;
   photoDocumentId: string | null;
   status: DoctorProfileStatus;
@@ -398,6 +404,7 @@ export const clinicDoctorCreateSchema = z
     council: optionalTrimmed(120),
     system_of_medicine: optionalTrimmed(60),
     specialty: optionalTrimmed(120),
+    specialization: z.array(z.string().trim().min(1).max(120)).max(30).optional(),
     qualifications: z.array(z.record(z.unknown())).optional(),
     role_at_clinic: trimmed(60),
     timings: z.array(timingSchema).min(1),

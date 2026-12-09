@@ -47,6 +47,7 @@ export function toAdminProviderFilters(query: AdminProviderListQuery): AdminProv
     stateId: query.state ?? null,
     districtId: query.district ?? null,
     onboardedByUserId: query.onboardedBy ?? null,
+    visibleToUserId: null,
     createdFrom: query.createdFrom ? startOfDay(query.createdFrom) : null,
     createdBefore: query.createdTo ? dayAfter(query.createdTo) : null,
     submittedFrom: query.submittedFrom ? startOfDay(query.submittedFrom) : null,

@@ -6,6 +6,7 @@ import { api, ApiClientError } from '@/lib/api-client';
 import { Button } from '@/components/ui/button';
 import { FieldRenderer } from './field-renderer';
 import { isFieldVisible } from './section-values';
+import { scheduleProblem } from './schedule-editor';
 import type { SectionEditorProps } from './sections';
 import type { DoctorProfileDto } from '@/lib/types';
 
@@ -332,6 +333,8 @@ export function ClinicDoctorsSection({
       ? provider.organization.typeData.clinic_incharge
       : '';
   const links = provider.clinicDoctors ?? [];
+  // A session without a start or an end time is not saved, so the button waits.
+  const timingsProblem = scheduleProblem(local.prac_timings);
 
   function update(key: string, value: unknown): void {
     setLocal((current) => ({ ...current, [key]: value }));
@@ -388,6 +391,9 @@ export function ClinicDoctorsSection({
             council: local.doc_reg_council,
             system_of_medicine: local.doc_system,
             ...(local.doc_specialty ? { specialty: local.doc_specialty } : {}),
+            ...(Array.isArray(local.doc_specialization)
+              ? { specialization: local.doc_specialization }
+              : {}),
             qualifications: Array.isArray(local.doc_qualifications) ? local.doc_qualifications : [],
           }),
       role_at_clinic: local.cd_role,
@@ -399,6 +405,7 @@ export function ClinicDoctorsSection({
 
   async function addDoctor(existingId?: string): Promise<void> {
     if (disabled || saving) return;
+    if (scheduleProblem(local.prac_timings)) return;
     setSaving(true);
     try {
       await api.post(
@@ -616,7 +623,8 @@ export function ClinicDoctorsSection({
             !local.cd_role ||
             !local.prac_fee ||
             !Array.isArray(local.prac_timings) ||
-            local.prac_timings.length === 0
+            local.prac_timings.length === 0 ||
+            Boolean(timingsProblem)
           }
         >
           Add doctor
