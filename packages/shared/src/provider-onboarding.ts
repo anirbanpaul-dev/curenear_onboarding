@@ -31,6 +31,10 @@ export interface ProviderOrganizationRecord {
   profileData: Record<string, unknown>;
   publicationConsents: Record<string, unknown>;
   createdByUserId: string;
+  /** The provider's own login after self-registration; null for staff drafts. */
+  ownerUserId: string | null;
+  /** Staff member the admin handed this provider to. */
+  assignedStaffUserId: string | null;
   submittedAt: Date | null;
   approvedAt: Date | null;
   approvedByUserId: string | null;

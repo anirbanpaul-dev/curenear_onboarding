@@ -4,6 +4,7 @@ import {
   adminOnlyFieldsFor,
   assessCompleteness,
   assertEventPayloadIsSafe,
+  can,
   formSectionsFor,
   importTestCatalogueCsv,
   parseRepeaterItem,
@@ -240,21 +241,30 @@ export function createProviderOnboardingService(deps: ServiceDeps) {
     throw new AppError('NOT_FOUND', 'Provider not found');
   }
 
+  /** A provider owns its organization; a staff member may be assigned to it. */
+  function isOwnerOrAssignedStaff(actor: Actor, organization: ProviderOrganizationRecord): boolean {
+    return (
+      organization.createdByUserId === actor.userId ||
+      organization.assignedStaffUserId === actor.userId
+    );
+  }
+
   function assertAccess(actor: Actor, organization: ProviderOrganizationRecord): void {
-    // Write rule: staff only change their own drafts, admins change everything.
-    // Anything else is a 404, never a 403.
+    // Write rule: staff only change drafts they own or were assigned, admins
+    // change everything. Anything else is a 404, never a 403.
     if (actor.role === 'ADMIN') return;
-    if (organization.createdByUserId !== actor.userId) notFound();
+    if (!isOwnerOrAssignedStaff(actor, organization)) notFound();
     if (!isOwnerEditableStatus(organization.status)) notFound();
   }
 
   /**
-   * Read rule: the owner keeps seeing its application after submitting it, so a
-   * provider can follow the review. Only writing needs an editable status.
+   * Read rule: a provider keeps seeing its application after submitting it, so it
+   * can follow the review. Staff still open only their editable drafts.
    */
   function assertReadAccess(actor: Actor, organization: ProviderOrganizationRecord): void {
     if (actor.role === 'ADMIN') return;
-    if (organization.createdByUserId !== actor.userId) notFound();
+    if (!isOwnerOrAssignedStaff(actor, organization)) notFound();
+    if (actor.role === 'STAFF' && !isOwnerEditableStatus(organization.status)) notFound();
   }
 
   async function load(
@@ -820,9 +830,53 @@ export function createProviderOnboardingService(deps: ServiceDeps) {
 
     async list(actor: Actor): Promise<ProviderOrganizationRecord[]> {
       const rows = await repositories.onboarding.listOrganizations(
-        actor.role === 'ADMIN' ? {} : { createdByUserId: actor.userId },
+        actor.role === 'ADMIN'
+          ? {}
+          : actor.role === 'PROVIDER'
+            ? { createdByUserId: actor.userId }
+            : // Staff see what they onboarded and what an admin assigned to them.
+              { visibleToUserId: actor.userId },
       );
       return rows.map((row) => visibleOrganization(row, actor));
+    },
+
+    /**
+     * Admin only: hand a provider to one staff member, or clear the assignment.
+     * One staff member can hold any number of providers.
+     */
+    async assignStaff(
+      actor: Actor,
+      id: string,
+      staffUserId: string | null,
+      ctx: RequestContext,
+    ): Promise<ProviderOrganizationRecord> {
+      if (!can({ id: actor.userId, role: actor.role }, 'staff.manage')) {
+        throw new AppError('FORBIDDEN', 'Only administrators can assign staff');
+      }
+
+      const organization = await repositories.onboarding.findOrganizationById(id);
+      if (!organization) notFound();
+
+      if (staffUserId) {
+        const staff = await repositories.staff.findById(staffUserId);
+        if (!staff || staff.role !== 'STAFF') {
+          throw new AppError('VALIDATION_ERROR', 'Choose an active staff member');
+        }
+      }
+
+      const updated = await repositories.onboarding.assignStaff({ id, staffUserId });
+      if (!updated) notFound();
+
+      await audit(repositories, {
+        actor,
+        action: 'provider.staff_assigned',
+        entityId: id,
+        ctx,
+        changedFieldKeys: ['assigned_staff_user_id'],
+        occurredAt: now(),
+      });
+
+      return visibleOrganization(updated, actor);
     },
 
     /** Duplicate warnings for the start page, before any draft exists. */

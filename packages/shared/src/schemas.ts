@@ -266,6 +266,11 @@ export const pincodeSearchQuerySchema = z.object({
 
 export const pincodeParamSchema = z.object({ pin: pinCodeSchema });
 
+/** Admin staff hand-over: `null` clears the assignment. */
+export const assignProviderStaffSchema = z
+  .object({ staffUserId: z.string().uuid().nullable() })
+  .strict();
+
 /**
  * A service provider that registers itself. The account and one draft
  * organization are created together, so the provider can sign in at once.

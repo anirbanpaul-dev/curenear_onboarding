@@ -837,8 +837,15 @@ export interface ProviderOnboardingRepository {
   /** Newest first; staff pass their own user id, administrators omit it. */
   listOrganizations(filter: {
     createdByUserId?: string;
+    /** Matches the creator or the assigned staff member. */
+    visibleToUserId?: string;
     limit?: number;
   }): Promise<ProviderOrganizationRecord[]>;
+  /** Admin-only staff hand-over; `staffUserId: null` clears it. */
+  assignStaff(input: {
+    id: string;
+    staffUserId: string | null;
+  }): Promise<ProviderOrganizationRecord | null>;
   findOrganizationById(
     id: string,
     options?: { includeDeleted?: boolean },

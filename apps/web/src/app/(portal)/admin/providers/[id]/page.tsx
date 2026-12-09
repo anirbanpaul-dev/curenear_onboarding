@@ -15,6 +15,7 @@ import type { OrganizationDetail } from '@/server/services/provider-onboarding-s
 import { formatDate, formatDateTime } from '@/lib/utils';
 import { Badge, Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ReviewActions } from '@/components/admin/review-actions';
+import { AssignStaffForm } from '@/components/admin/assign-staff-form';
 import {
   ProviderDetailTabs,
   type AgreementView,
@@ -153,11 +154,17 @@ export default async function AdminProviderDetailPage({
     throw error;
   }
 
-  const [duplicates, consentOverview] = await Promise.all([
+  const [duplicates, consentOverview, staffDirectory] = await Promise.all([
     services.onboarding
       .listDuplicateWarnings(session.actor, id)
       .catch(() => ({ warnings: [], blocked: [] })),
     services.consents.get(session.actor, id),
+    services.staff.list(session.actor, {
+      page: 1,
+      pageSize: 100,
+      sort: 'name',
+      order: 'asc',
+    }),
   ]);
 
   const { detail, statusHistory, audit, staff } = record;
@@ -450,6 +457,23 @@ export default async function AdminProviderDetailPage({
         </div>
 
         <aside className="space-y-3">
+          <Card className="shadow-sm">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm">Onboarding staff</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <AssignStaffForm
+                providerId={organization.id}
+                staff={staffDirectory.rows.map((member) => ({
+                  id: member.id,
+                  name: member.name,
+                  email: member.email,
+                }))}
+                assignedStaffUserId={organization.assignedStaffUserId}
+              />
+            </CardContent>
+          </Card>
+
           <Card className="shadow-sm">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between gap-2">

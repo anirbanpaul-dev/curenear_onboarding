@@ -317,6 +317,8 @@ export interface OrganizationDto {
   profileData: Record<string, unknown>;
   publicationConsents: Record<string, unknown>;
   createdByUserId: string;
+  ownerUserId: string | null;
+  assignedStaffUserId: string | null;
   submittedAt: string | null;
   approvedAt: string | null;
   version: number;

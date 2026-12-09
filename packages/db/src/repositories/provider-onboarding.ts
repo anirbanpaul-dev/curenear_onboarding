@@ -43,6 +43,8 @@ export function mapOrganization(row: PrismaProviderOrganization) {
     profileData: toJsonObject(row.profileData),
     publicationConsents: toJsonObject(row.publicationConsents),
     createdByUserId: row.createdByUserId,
+    ownerUserId: row.ownerUserId,
+    assignedStaffUserId: row.assignedStaffUserId,
     submittedAt: row.submittedAt,
     approvedAt: row.approvedAt,
     approvedByUserId: row.approvedByUserId,
@@ -292,12 +294,29 @@ export function createProviderOnboardingRepository(db: DbClient): ProviderOnboar
       const rows = await db.providerOrganization.findMany({
         where: {
           deletedAt: null,
-          ...(filter.createdByUserId ? { createdByUserId: filter.createdByUserId } : {}),
+          ...(filter.visibleToUserId
+            ? {
+                OR: [
+                  { createdByUserId: filter.visibleToUserId },
+                  { assignedStaffUserId: filter.visibleToUserId },
+                ],
+              }
+            : filter.createdByUserId
+              ? { createdByUserId: filter.createdByUserId }
+              : {}),
         },
         orderBy: { updatedAt: 'desc' },
         take: filter.limit ?? 100,
       });
       return rows.map(mapOrganization);
+    },
+
+    async assignStaff(input) {
+      const row = await db.providerOrganization.update({
+        where: { id: input.id },
+        data: { assignedStaffUserId: input.staffUserId },
+      });
+      return mapOrganization(row);
     },
 
     async updateOrganization(input: OrganizationUpdateInput) {
