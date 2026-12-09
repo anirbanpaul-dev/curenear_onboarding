@@ -17,6 +17,7 @@ import { createMasterService } from './master-service';
 import { createNotificationService } from './notification-service';
 import { createSystemService } from './system-service';
 import { createProviderOnboardingService } from './provider-onboarding-service';
+import { createRegistrationService } from './registration-service';
 import { createReviewService } from './review-service';
 import { createConsentService } from './consent-service';
 import { createStaffService } from './staff-service';
@@ -71,6 +72,7 @@ function build() {
       scanEnabled: env.DOCUMENT_SCAN_ENABLED,
     }),
     users: createUserService(deps),
+    registration: createRegistrationService(deps),
     notifications: createNotificationService(deps),
     system: createSystemService(deps),
     exports: createExportService({

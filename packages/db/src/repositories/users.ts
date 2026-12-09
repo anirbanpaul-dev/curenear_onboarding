@@ -63,6 +63,7 @@ export function createUserRepository(db: DbClient): UserRepository {
           id: input.id,
           email: input.email.toLowerCase(),
           name: input.name,
+          mobile: input.mobile ?? null,
           passwordHash: input.passwordHash,
           role: input.role,
           status: 'ACTIVE',

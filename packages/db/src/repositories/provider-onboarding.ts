@@ -277,6 +277,7 @@ export function createProviderOnboardingRepository(db: DbClient): ProviderOnboar
           primaryPinCode: input.primaryPinCode,
           typeData: input.typeData as Prisma.InputJsonValue,
           createdByUserId: input.createdByUserId,
+          ownerUserId: input.ownerUserId ?? null,
           version: 1,
         },
       });

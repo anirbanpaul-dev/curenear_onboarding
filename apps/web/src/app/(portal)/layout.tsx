@@ -10,22 +10,32 @@ export default async function PortalLayout({ children }: { children: React.React
   // temporary password is still in place.
   const session = await requireUser();
 
-  const items: Array<NavItem & { permission?: RbacPermission }> = [
-    {
-      href: session.user.role === 'ADMIN' ? '/admin' : '/staff',
-      label: 'Overview',
-    },
-    { href: '/staff/providers', label: 'My providers' },
-    { href: '/admin/providers', label: 'Provider directory', permission: 'provider.read.all' },
-    { href: '/admin/review', label: 'Review queue', permission: 'provider.review' },
-    { href: '/admin/analytics', label: 'Analytics', permission: 'provider.read.all' },
-    { href: '/notifications', label: 'Notifications' },
-    { href: '/exports', label: 'Exports' },
-    { href: '/admin/staff', label: 'Staff', permission: 'staff.manage' },
-    { href: '/admin/master-data', label: 'Master data', permission: 'master.manage' },
-    { href: '/admin/system/events', label: 'System events', permission: 'system.manage' },
-    { href: '/admin/system/jobs', label: 'Job history', permission: 'system.manage' },
-  ];
+  const items: Array<NavItem & { permission?: RbacPermission }> =
+    session.user.role === 'PROVIDER'
+      ? [
+          { href: '/portal', label: 'My application' },
+          { href: '/notifications', label: 'Notifications' },
+        ]
+      : [
+          {
+            href: session.user.role === 'ADMIN' ? '/admin' : '/staff',
+            label: 'Overview',
+          },
+          { href: '/staff/providers', label: 'My providers' },
+          {
+            href: '/admin/providers',
+            label: 'Provider directory',
+            permission: 'provider.read.all',
+          },
+          { href: '/admin/review', label: 'Review queue', permission: 'provider.review' },
+          { href: '/admin/analytics', label: 'Analytics', permission: 'provider.read.all' },
+          { href: '/notifications', label: 'Notifications' },
+          { href: '/exports', label: 'Exports' },
+          { href: '/admin/staff', label: 'Staff', permission: 'staff.manage' },
+          { href: '/admin/master-data', label: 'Master data', permission: 'master.manage' },
+          { href: '/admin/system/events', label: 'System events', permission: 'system.manage' },
+          { href: '/admin/system/jobs', label: 'Job history', permission: 'system.manage' },
+        ];
 
   const visible: NavItem[] = items
     .filter((item) => !item.permission || can(session.actor, item.permission))

@@ -423,6 +423,7 @@ export interface UserCreateInput {
   id: string;
   email: string;
   name: string;
+  mobile?: string | null;
   passwordHash: string;
   role: Role;
   mustChangePassword?: boolean;
@@ -679,6 +680,8 @@ export interface OrganizationCreateInput {
   primaryPinCode: string | null;
   typeData: Record<string, unknown>;
   createdByUserId: string;
+  /** Set when a provider registers itself; NULL for staff-created drafts. */
+  ownerUserId?: string | null;
 }
 
 /** Columns on `provider_organizations` a section save may touch. */

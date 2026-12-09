@@ -266,6 +266,22 @@ export const pincodeSearchQuerySchema = z.object({
 
 export const pincodeParamSchema = z.object({ pin: pinCodeSchema });
 
+/**
+ * A service provider that registers itself. The account and one draft
+ * organization are created together, so the provider can sign in at once.
+ */
+export const registerProviderSchema = z
+  .object({
+    provider_type: z.enum(providerTypes),
+    legal_name: z.string().trim().min(2, 'Enter the registered name').max(200),
+    contact_name: z.string().trim().min(2, 'Enter your name').max(120),
+    email: z.string().trim().toLowerCase().email('Enter a valid email address').max(200),
+    mobile: mobileSchema,
+    password: z.string().min(1, 'Choose a password').max(200),
+  })
+  .strict();
+export type RegisterProviderInput = z.infer<typeof registerProviderSchema>;
+
 /** Bulk enable/disable of directory rows (PIN codes a provider may pick). */
 export const pincodeStatusUpdateSchema = z.object({
   pinCodes: z
