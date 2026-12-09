@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import Link from 'next/link';
 import { formSectionsFor, isOwnerEditableStatus, type ProviderSection } from '@curenear/shared';
 import { api, ApiClientError } from '@/lib/api-client';
@@ -217,6 +217,58 @@ export function OnboardingWizard({
 
   const readOnly = !editable;
 
+  // One tap on a step: switch to it and close the phone menu.
+  function selectStep(key: string, event: MouseEvent<HTMLButtonElement>): void {
+    setActiveKey(key);
+    event.currentTarget.closest('details')?.removeAttribute('open');
+  }
+
+  const stepButton = (key: string, label: string, badge: React.ReactNode): React.ReactNode => (
+    <button
+      key={key}
+      type="button"
+      onClick={(event) => selectStep(key, event)}
+      aria-current={activeKey === key ? 'step' : undefined}
+      className={cn(
+        'flex w-full items-center justify-between gap-2 rounded-md px-2 py-2 text-left text-sm',
+        activeKey === key ? 'bg-accent font-medium' : 'hover:bg-accent/60',
+      )}
+    >
+      <span className="min-w-0 flex-1 leading-snug">{label}</span>
+      {badge}
+    </button>
+  );
+
+  const stepsNav = (
+    <div className="space-y-1">
+      {sections.map((section) => {
+        const state = stateFor(section);
+        return stepButton(
+          section.key,
+          section.title,
+          <Badge tone={stateTone[state]}>{stateLabel[state]}</Badge>,
+        );
+      })}
+      {stepButton(
+        'consent',
+        'Consent and agreement',
+        <Badge tone={consentOverview && consentOverview.gaps.length === 0 ? 'success' : 'neutral'}>
+          {consentOverview ? `${consentOverview.gaps.length} left` : '—'}
+        </Badge>,
+      )}
+      {clinicDoctorsSection
+        ? stepButton(
+            'clinic_doctors',
+            'Doctors',
+            <Badge tone={clinicDoctorsReady ? 'success' : 'neutral'}>
+              {clinicDoctors.length > 0 ? `${clinicDoctors.length}` : 'None'}
+            </Badge>,
+          )
+        : null}
+      {stepButton('review', 'Review and submit', null)}
+    </div>
+  );
+
   return (
     <div className="grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
       <aside className="space-y-3 lg:sticky lg:top-4 lg:self-start">
@@ -229,64 +281,22 @@ export function OnboardingWizard({
             {completed} of {sections.length} sections complete · {progress}%
           </p>
         </div>
-        <nav aria-label="Form sections" className="space-y-1">
-          {sections.map((section) => {
-            const state = stateFor(section);
-            return (
-              <button
-                key={section.key}
-                type="button"
-                onClick={() => setActiveKey(section.key)}
-                className={cn(
-                  'flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm',
-                  activeKey === section.key ? 'bg-accent font-medium' : 'hover:bg-accent/60',
-                )}
-              >
-                <span className="truncate">{section.title}</span>
-                <Badge tone={stateTone[state]}>{stateLabel[state]}</Badge>
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            onClick={() => setActiveKey('consent')}
-            className={cn(
-              'flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm',
-              activeKey === 'consent' ? 'bg-accent font-medium' : 'hover:bg-accent/60',
-            )}
-          >
-            <span className="truncate">Consent and agreement</span>
-            <Badge
-              tone={consentOverview && consentOverview.gaps.length === 0 ? 'success' : 'neutral'}
-            >
-              {consentOverview ? `${consentOverview.gaps.length} left` : '—'}
-            </Badge>
-          </button>
-          {clinicDoctorsSection ? (
-            <button
-              type="button"
-              onClick={() => setActiveKey('clinic_doctors')}
-              className={cn(
-                'flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm',
-                activeKey === 'clinic_doctors' ? 'bg-accent font-medium' : 'hover:bg-accent/60',
-              )}
-            >
-              <span className="truncate">Doctors</span>
-              <Badge tone={clinicDoctorsReady ? 'success' : 'neutral'}>
-                {clinicDoctors.length > 0 ? `${clinicDoctors.length}` : 'None'}
-              </Badge>
-            </button>
-          ) : null}
-          <button
-            type="button"
-            onClick={() => setActiveKey('review')}
-            className={cn(
-              'flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm',
-              activeKey === 'review' ? 'bg-accent font-medium' : 'hover:bg-accent/60',
-            )}
-          >
-            Review and submit
-          </button>
+        {/* Phones and tablets: one line for the current step, opened on a tap,
+            so the form is not pushed below a long list of sections. */}
+        <details className="rounded-md border bg-card lg:hidden">
+          <summary className="cursor-pointer list-none px-3 py-2.5">
+            <span className="block truncate text-sm font-medium">
+              Step {Math.max(1, activeIndex + 1)} of {steps.length}:{' '}
+              {steps[activeIndex]?.title ?? 'Sections'}
+            </span>
+            <span className="block text-xs text-muted-foreground">Tap to change the step</span>
+          </summary>
+          <nav aria-label="Form sections" className="border-t p-1">
+            {stepsNav}
+          </nav>
+        </details>
+        <nav aria-label="Form sections" className="hidden lg:block">
+          {stepsNav}
         </nav>
       </aside>
 
@@ -296,7 +306,9 @@ export function OnboardingWizard({
             <p className="text-xs uppercase tracking-wide text-muted-foreground">
               {organization.code} · {organization.providerType.replace('_', ' ')}
             </p>
-            <h1 className="text-2xl font-semibold">{organization.legalName ?? 'Provider draft'}</h1>
+            <h1 className="text-xl font-semibold sm:text-2xl">
+              {organization.legalName ?? 'Provider draft'}
+            </h1>
           </div>
           <Badge tone={organization.status === 'SUBMITTED' ? 'info' : 'neutral'}>
             {organization.status.replace('_', ' ')}
@@ -499,7 +511,7 @@ export function OnboardingWizard({
           />
         ) : null}
 
-        <footer className="fixed inset-x-0 bottom-0 z-20 border-t bg-card/95 px-4 py-3 backdrop-blur lg:left-auto lg:right-0 lg:w-[calc(100%-16rem)]">
+        <footer className="fixed inset-x-0 bottom-0 z-20 border-t bg-card/95 px-3 py-3 backdrop-blur sm:px-4 lg:left-auto lg:right-0 lg:w-[calc(100%-16rem)]">
           <div className="mx-auto flex max-w-4xl items-center justify-between gap-2">
             <Button
               variant="outline"

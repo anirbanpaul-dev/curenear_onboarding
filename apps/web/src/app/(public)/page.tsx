@@ -37,7 +37,7 @@ export default async function LandingPage() {
   const session = await getCurrentUser();
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-6 py-10">
+    <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
       <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-teal-900 via-primary to-cyan-700 text-white shadow-sm">
         <div
           aria-hidden="true"
@@ -48,13 +48,13 @@ export default async function LandingPage() {
           className="pointer-events-none absolute -bottom-32 left-1/3 h-72 w-72 rounded-full bg-emerald-300/20 blur-2xl"
         />
 
-        <div className="relative grid gap-10 px-6 py-12 sm:px-10 sm:py-16 lg:grid-cols-[1.15fr_1fr] lg:items-center">
+        <div className="relative grid gap-8 px-5 py-10 sm:gap-10 sm:px-10 sm:py-16 lg:grid-cols-[1.15fr_1fr] lg:items-center">
           <div>
             <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-medium uppercase tracking-wide text-white/90">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" aria-hidden="true" />
               Provider onboarding
             </span>
-            <h1 className="mt-5 text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl">
+            <h1 className="mt-5 text-3xl font-semibold leading-[1.1] tracking-tight sm:text-5xl">
               Put your health service on CureNear
             </h1>
             <p className="mt-5 max-w-xl text-base leading-relaxed text-white/80 sm:text-lg">
@@ -133,7 +133,7 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      <section className="mt-14">
+      <section className="mt-10 sm:mt-14">
         <h2 className="text-lg font-semibold">Who can register</h2>
         <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {providerTypes.map((type) => (
@@ -145,7 +145,7 @@ export default async function LandingPage() {
         </ul>
       </section>
 
-      <section className="mt-14">
+      <section className="mt-10 sm:mt-14">
         <h2 className="text-lg font-semibold">How it works</h2>
         <ol className="mt-4 grid gap-4 sm:grid-cols-3">
           {steps.map((step, index) => (

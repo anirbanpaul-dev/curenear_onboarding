@@ -19,7 +19,7 @@ export default async function StaffProvidersPage() {
             returned submission opens for editing; once it is submitted it leaves this list.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <ExportButton type="providers" label="Export my providers" />
           <Link href="/staff/providers/new" className={buttonVariants()}>
             Onboard a provider

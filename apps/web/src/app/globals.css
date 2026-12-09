@@ -41,6 +41,19 @@
   :focus-visible {
     @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
   }
+
+  /*
+   * iOS Safari zooms the page when a focused field is smaller than 16px, which
+   * leaves the layout scrolled sideways on a phone. Keep form text at 16px on
+   * small screens so the page stays put while a provider fills the form.
+   */
+  @media (max-width: 640px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px;
+    }
+  }
 }
 
 @layer components {

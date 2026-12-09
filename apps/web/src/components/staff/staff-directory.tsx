@@ -355,7 +355,7 @@ export function StaffDirectory() {
         <CardContent className="space-y-3 p-3">
           <div className="flex flex-wrap items-center gap-2">
             <Input
-              className="h-9 min-w-48 flex-1 md:max-w-[15rem]"
+              className="h-9 min-w-0 flex-1 sm:min-w-48 md:max-w-[15rem]"
               placeholder="Search name, mobile, registration or code"
               aria-label="Search my providers"
               value={form.q}

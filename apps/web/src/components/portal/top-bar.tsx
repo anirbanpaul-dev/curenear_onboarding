@@ -51,11 +51,11 @@ export function TopBar({ name, email, role }: TopBarProps) {
   }
 
   return (
-    <header className="flex flex-wrap items-center justify-between gap-4 border-b bg-card px-6 py-3">
-      <Link href="/" className="flex items-center gap-2">
+    <header className="flex flex-wrap items-center justify-between gap-2 border-b bg-card px-4 py-2.5 sm:gap-4 sm:px-6 sm:py-3">
+      <Link href="/" className="flex min-w-0 items-center gap-2">
         <Image src="/logo.png" alt="" width={26} height={26} priority className="shrink-0" />
         <span className="text-sm font-semibold tracking-tight">
-          CureNear <span className="text-muted-foreground">Onboarding</span>
+          CureNear <span className="hidden text-muted-foreground sm:inline">Onboarding</span>
         </span>
       </Link>
 
@@ -73,10 +73,12 @@ export function TopBar({ name, email, role }: TopBarProps) {
       </Link>
 
       <details className="group relative">
-        <summary className="flex cursor-pointer list-none items-center gap-3 rounded-md px-2 py-1 hover:bg-accent">
-          <span className="text-right">
-            <span className="block text-sm font-medium leading-tight">{name}</span>
-            <span className="block text-xs uppercase tracking-wide text-muted-foreground">
+        <summary className="flex cursor-pointer list-none items-center gap-2 rounded-md px-2 py-1 hover:bg-accent sm:gap-3">
+          <span className="min-w-0 text-right">
+            <span className="block max-w-[9rem] truncate text-sm font-medium leading-tight sm:max-w-[16rem]">
+              {name}
+            </span>
+            <span className="hidden text-xs uppercase tracking-wide text-muted-foreground sm:block">
               {role === 'ADMIN'
                 ? 'Administrator'
                 : role === 'PROVIDER'

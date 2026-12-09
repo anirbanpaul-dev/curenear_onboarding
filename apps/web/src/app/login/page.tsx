@@ -12,7 +12,7 @@ export default async function LoginPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-16">
+    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-12 sm:px-6 sm:py-16">
       <div className="mb-8">
         <BrandLogo size={36} />
         <h1 className="mt-4 text-2xl font-semibold">Provider onboarding portal</h1>

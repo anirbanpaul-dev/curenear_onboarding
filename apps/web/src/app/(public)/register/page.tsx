@@ -11,7 +11,7 @@ export default async function RegisterPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-xl px-6 py-14">
+    <div className="mx-auto w-full max-w-xl px-4 py-10 sm:px-6 sm:py-14">
       <h1 className="text-2xl font-semibold">Register your service</h1>
       <p className="mt-2 text-sm text-muted-foreground">
         Create one account for your service. You can save your details and come back later; our team
