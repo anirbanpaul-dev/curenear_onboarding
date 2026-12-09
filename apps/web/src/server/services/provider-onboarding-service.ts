@@ -241,17 +241,31 @@ export function createProviderOnboardingService(deps: ServiceDeps) {
   }
 
   function assertAccess(actor: Actor, organization: ProviderOrganizationRecord): void {
-    // Read and write share one rule: staff only see their own drafts, admins see
-    // everything. Anything else is a 404, never a 403.
+    // Write rule: staff only change their own drafts, admins change everything.
+    // Anything else is a 404, never a 403.
     if (actor.role === 'ADMIN') return;
     if (organization.createdByUserId !== actor.userId) notFound();
     if (!isOwnerEditableStatus(organization.status)) notFound();
   }
 
-  async function load(actor: Actor, id: string): Promise<ProviderOrganizationRecord> {
+  /**
+   * Read rule: the owner keeps seeing its application after submitting it, so a
+   * provider can follow the review. Only writing needs an editable status.
+   */
+  function assertReadAccess(actor: Actor, organization: ProviderOrganizationRecord): void {
+    if (actor.role === 'ADMIN') return;
+    if (organization.createdByUserId !== actor.userId) notFound();
+  }
+
+  async function load(
+    actor: Actor,
+    id: string,
+    mode: 'read' | 'write' = 'write',
+  ): Promise<ProviderOrganizationRecord> {
     const organization = await repositories.onboarding.findOrganizationById(id);
     if (!organization) notFound();
-    assertAccess(actor, organization);
+    if (mode === 'read') assertReadAccess(actor, organization);
+    else assertAccess(actor, organization);
     return organization;
   }
 
@@ -826,7 +840,7 @@ export function createProviderOnboardingService(deps: ServiceDeps) {
     },
 
     async get(actor: Actor, id: string): Promise<OrganizationDetail> {
-      await load(actor, id);
+      await load(actor, id, 'read');
       const [{ snapshot: value, completeness }, history] = await Promise.all([
         withSnapshot(id),
         repositories.onboarding.listStatusHistory(id, 50),
@@ -849,7 +863,7 @@ export function createProviderOnboardingService(deps: ServiceDeps) {
     },
 
     async completeness(actor: Actor, id: string): Promise<CompletenessReport> {
-      await load(actor, id);
+      await load(actor, id, 'read');
       return (await withSnapshot(id)).completeness;
     },
 

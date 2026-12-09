@@ -50,7 +50,17 @@ function formatValue(value: unknown): string {
   return String(value);
 }
 
-export function OnboardingWizard({ initial }: { initial: OrganizationDetailDto }) {
+export function OnboardingWizard({
+  initial,
+  backHref = '/staff/providers',
+  backLabel = 'Back to my providers',
+}: {
+  /** The saved form, loaded on the server. */
+  initial: OrganizationDetailDto;
+  /** Footer link target; the provider portal points at its own overview. */
+  backHref?: string;
+  backLabel?: string;
+}) {
   const [detail, setDetail] = useState(initial);
   const [activeKey, setActiveKey] = useState<string>(() => {
     const first = formSectionsFor(initial.organization.providerType).find(
@@ -539,8 +549,8 @@ export function OnboardingWizard({ initial }: { initial: OrganizationDetailDto }
         </footer>
 
         <p className="text-center text-xs text-muted-foreground">
-          <Link href="/staff/providers" className={buttonVariants({ variant: 'link', size: 'sm' })}>
-            Back to my providers
+          <Link href={backHref} className={buttonVariants({ variant: 'link', size: 'sm' })}>
+            {backLabel}
           </Link>
         </p>
       </div>

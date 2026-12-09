@@ -11,7 +11,8 @@ const notoSans = Noto_Sans({
 
 export const metadata: Metadata = {
   title: 'CureNear Provider Onboarding',
-  description: 'Internal portal for onboarding and verifying healthcare service providers.',
+  description:
+    'CureNear provider onboarding: register a health service, add details and track verification.',
   robots: { index: false, follow: false },
 };
 
