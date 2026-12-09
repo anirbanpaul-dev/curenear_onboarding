@@ -81,7 +81,7 @@ export async function requirePermission(
   return session;
 }
 
-export function homePathForRole(role: Role): '/admin' | '/staff' {
+export function homePathForRole(role: Role): '/admin' | '/staff' | '/portal' {
   return homePathFor({ id: '', role });
 }
 
