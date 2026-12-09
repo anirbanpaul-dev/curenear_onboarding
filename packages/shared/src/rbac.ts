@@ -54,9 +54,20 @@ const STAFF_PERMISSIONS: ReadonlySet<Permission> = new Set<Permission>([
   'provider.delete.own',
 ]);
 
+/**
+ * A self-registered provider works on its own organization only: no creating
+ * other providers, no deleting, no review or administration.
+ */
+const PROVIDER_PERMISSIONS: ReadonlySet<Permission> = new Set<Permission>([
+  'provider.read.own',
+  'provider.update.own',
+  'provider.submit.own',
+]);
+
 export function permissionsFor(user: RbacSubject): Permission[] {
   if (user.role === 'ADMIN') return [...permissionNames];
   if (user.role === 'STAFF') return [...STAFF_PERMISSIONS];
+  if (user.role === 'PROVIDER') return [...PROVIDER_PERMISSIONS];
   return [];
 }
 
@@ -67,8 +78,14 @@ export function can(
 ): boolean {
   if (!user) return false;
   if (user.role === 'ADMIN') return true;
-  if (user.role !== 'STAFF') return false;
-  if (!STAFF_PERMISSIONS.has(permission)) return false;
+
+  const granted =
+    user.role === 'STAFF'
+      ? STAFF_PERMISSIONS
+      : user.role === 'PROVIDER'
+        ? PROVIDER_PERMISSIONS
+        : null;
+  if (!granted || !granted.has(permission)) return false;
 
   if (!permission.endsWith('.own')) return true;
 
@@ -83,6 +100,8 @@ export function can(
 }
 
 /** UI helper: first allowed destination for a role. */
-export function homePathFor(user: RbacSubject): '/admin' | '/staff' {
-  return user.role === 'ADMIN' ? '/admin' : '/staff';
+export function homePathFor(user: RbacSubject): '/admin' | '/staff' | '/portal' {
+  if (user.role === 'ADMIN') return '/admin';
+  if (user.role === 'PROVIDER') return '/portal';
+  return '/staff';
 }

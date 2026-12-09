@@ -99,6 +99,20 @@ function ToastLine({ toast }: { toast: Toast | null }) {
   );
 }
 
+/**
+ * Codes are made from the name so nobody has to type one. Two rows with the
+ * same name produce the same code, and the API reports the clash instead of
+ * silently keeping a duplicate.
+ */
+function codeFromName(name: string): string {
+  return name
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 50);
+}
+
 function StatusBadge({ active }: { active: boolean }) {
   return <Badge tone={active ? 'success' : 'neutral'}>{active ? 'Active' : 'Retired'}</Badge>;
 }
@@ -282,14 +296,11 @@ function SpecialtyTab({ initial }: { initial: SpecialtyDto[] }) {
             }}
           >
             <div>
-              <Label htmlFor="specialty-code" required>
-                Code
-              </Label>
-              <Input
-                id="specialty-code"
-                value={form.code}
-                onChange={(event) => setForm({ ...form, code: event.target.value })}
-              />
+              <Label htmlFor="specialty-code">Code (generated)</Label>
+              <Input id="specialty-code" value={form.code} readOnly aria-readonly="true" />
+              <p className="field-help">
+                Made from the name. A code never changes after the row is created.
+              </p>
             </div>
             <div>
               <Label htmlFor="specialty-name" required>
@@ -298,7 +309,13 @@ function SpecialtyTab({ initial }: { initial: SpecialtyDto[] }) {
               <Input
                 id="specialty-name"
                 value={form.name}
-                onChange={(event) => setForm({ ...form, name: event.target.value })}
+                onChange={(event) =>
+                  setForm({
+                    ...form,
+                    name: event.target.value,
+                    ...(editing ? {} : { code: codeFromName(event.target.value) }),
+                  })
+                }
               />
             </div>
             <div>
@@ -328,7 +345,7 @@ function SpecialtyTab({ initial }: { initial: SpecialtyDto[] }) {
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={collection.busy}>
+              <Button type="submit" disabled={collection.busy || form.code.length < 2}>
                 Save
               </Button>
             </div>
@@ -460,14 +477,11 @@ function CouncilTab({ initial, states }: { initial: CouncilDto[]; states: StateD
             }}
           >
             <div>
-              <Label htmlFor="council-code" required>
-                Code
-              </Label>
-              <Input
-                id="council-code"
-                value={form.code}
-                onChange={(event) => setForm({ ...form, code: event.target.value })}
-              />
+              <Label htmlFor="council-code">Code (generated)</Label>
+              <Input id="council-code" value={form.code} readOnly aria-readonly="true" />
+              <p className="field-help">
+                Made from the name. A code never changes after the row is created.
+              </p>
             </div>
             <div>
               <Label htmlFor="council-name" required>
@@ -476,7 +490,13 @@ function CouncilTab({ initial, states }: { initial: CouncilDto[]; states: StateD
               <Input
                 id="council-name"
                 value={form.name}
-                onChange={(event) => setForm({ ...form, name: event.target.value })}
+                onChange={(event) =>
+                  setForm({
+                    ...form,
+                    name: event.target.value,
+                    ...(editing ? {} : { code: codeFromName(event.target.value) }),
+                  })
+                }
               />
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -523,7 +543,7 @@ function CouncilTab({ initial, states }: { initial: CouncilDto[]; states: StateD
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={collection.busy}>
+              <Button type="submit" disabled={collection.busy || form.code.length < 2}>
                 Save
               </Button>
             </div>
@@ -660,14 +680,11 @@ function CategoryTab({ initial }: { initial: ServiceCategoryDto[] }) {
             }}
           >
             <div>
-              <Label htmlFor="category-code" required>
-                Code
-              </Label>
-              <Input
-                id="category-code"
-                value={form.code}
-                onChange={(event) => setForm({ ...form, code: event.target.value })}
-              />
+              <Label htmlFor="category-code">Code (generated)</Label>
+              <Input id="category-code" value={form.code} readOnly aria-readonly="true" />
+              <p className="field-help">
+                Made from the name. A code never changes after the row is created.
+              </p>
             </div>
             <div>
               <Label htmlFor="category-name" required>
@@ -676,7 +693,13 @@ function CategoryTab({ initial }: { initial: ServiceCategoryDto[] }) {
               <Input
                 id="category-name"
                 value={form.name}
-                onChange={(event) => setForm({ ...form, name: event.target.value })}
+                onChange={(event) =>
+                  setForm({
+                    ...form,
+                    name: event.target.value,
+                    ...(editing ? {} : { code: codeFromName(event.target.value) }),
+                  })
+                }
               />
             </div>
             <div>
@@ -706,7 +729,7 @@ function CategoryTab({ initial }: { initial: ServiceCategoryDto[] }) {
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={collection.busy}>
+              <Button type="submit" disabled={collection.busy || form.code.length < 2}>
                 Save
               </Button>
             </div>
@@ -881,14 +904,11 @@ function DocumentTab({ initial }: { initial: DocumentTypeDto[] }) {
             }}
           >
             <div>
-              <Label htmlFor="document-code" required>
-                Code
-              </Label>
-              <Input
-                id="document-code"
-                value={form.code}
-                onChange={(event) => setForm({ ...form, code: event.target.value })}
-              />
+              <Label htmlFor="document-code">Code (generated)</Label>
+              <Input id="document-code" value={form.code} readOnly aria-readonly="true" />
+              <p className="field-help">
+                Made from the name. A code never changes after the row is created.
+              </p>
             </div>
             <div>
               <Label htmlFor="document-name" required>
@@ -897,7 +917,13 @@ function DocumentTab({ initial }: { initial: DocumentTypeDto[] }) {
               <Input
                 id="document-name"
                 value={form.name}
-                onChange={(event) => setForm({ ...form, name: event.target.value })}
+                onChange={(event) =>
+                  setForm({
+                    ...form,
+                    name: event.target.value,
+                    ...(editing ? {} : { code: codeFromName(event.target.value) }),
+                  })
+                }
               />
             </div>
             <fieldset>
@@ -953,7 +979,7 @@ function DocumentTab({ initial }: { initial: DocumentTypeDto[] }) {
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={collection.busy}>
+              <Button type="submit" disabled={collection.busy || form.code.length < 2}>
                 Save
               </Button>
             </div>

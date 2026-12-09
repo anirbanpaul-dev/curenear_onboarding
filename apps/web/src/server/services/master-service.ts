@@ -226,9 +226,49 @@ export function createMasterService(deps: MasterServiceDeps) {
   });
 
   return {
-    // --- PIN code directory (read-only) ------------------------------------
-    searchPincodes(_actor: Actor, q: string): Promise<PincodeRecord[]> {
-      return master.pincodes.search({ q, limit: 20 });
+    // --- PIN code directory ------------------------------------------------
+    /**
+     * Provider forms only ever see active PIN codes. The admin directory may ask
+     * for inactive rows too, which needs `master.manage`.
+     */
+    searchPincodes(actor: Actor, q: string, includeInactive = false): Promise<PincodeRecord[]> {
+      if (includeInactive) assertMasterManager(actor);
+      return master.pincodes.search({ q, limit: 20, includeInactive });
+    },
+
+    /**
+     * Paged directory for the admin screen. The list is read-only except for the
+     * active flag, so the same permission rule as the bulk update applies.
+     */
+    async listPincodes(
+      actor: Actor,
+      input: { q?: string; page: number; pageSize: number; includeInactive?: boolean },
+    ): Promise<{ rows: PincodeRecord[]; total: number; page: number; pageSize: number }> {
+      if (input.includeInactive) assertMasterManager(actor);
+      const { rows, total } = await master.pincodes.list(input);
+      return { rows, total, page: input.page, pageSize: input.pageSize };
+    },
+
+    /**
+     * Bulk enable/disable. Deactivating hides a PIN code from every provider form
+     * without touching the providers that already serve it.
+     */
+    async setPincodesActive(
+      actor: Actor,
+      input: { pinCodes: string[]; isActive: boolean },
+      ctx: RequestContext,
+    ): Promise<{ changed: number }> {
+      assertMasterManager(actor);
+      const changed = await master.pincodes.setActive(input.pinCodes, input.isActive);
+      await audit({
+        actor,
+        action: 'master_data.updated',
+        entityId: 'pin_codes',
+        kind: `PIN codes marked ${input.isActive ? 'active' : 'inactive'} (${changed})`,
+        changedFieldKeys: ['is_active'],
+        ctx,
+      });
+      return { changed };
     },
 
     async getPincode(_actor: Actor, pinCode: string): Promise<PincodeRecord> {

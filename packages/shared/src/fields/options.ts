@@ -73,6 +73,123 @@ export const medicalSpecialties = [
   'other',
 ] as const;
 
+/**
+ * Sub-specializations offered under each recognized specialty. `doc_specialization`
+ * shows only the group of the specialty the doctor picked, so a cardiologist sees
+ * cardiology sub-specializations and not, for example, orthodontics.
+ */
+export const subSpecialtiesBySpecialty: Record<string, readonly string[]> = {
+  'general medicine': [
+    'general medicine',
+    'family medicine',
+    'geriatrics',
+    'diabetology',
+    'rheumatology',
+    'clinical immunology',
+  ],
+  'general surgery': [
+    'general surgery',
+    'laparoscopic surgery',
+    'gastrointestinal surgery',
+    'neurosurgery',
+    'plastic surgery',
+    'paediatric surgery',
+    'oncosurgery',
+    'vascular surgery',
+  ],
+  paediatrics: ['paediatrics', 'neonatology', 'paediatric cardiology', 'paediatric neurology'],
+  'obstetrics and gynaecology': ['obstetrics and gynaecology', 'infertility', 'foetal medicine'],
+  orthopaedics: ['orthopaedics', 'joint replacement', 'spine surgery', 'sports medicine'],
+  dermatology: ['dermatology', 'cosmetology'],
+  cardiology: ['cardiology', 'interventional cardiology', 'electrophysiology (EP)'],
+  neurology: ['neurology'],
+  psychiatry: ['psychiatry', 'child and adolescent psychiatry'],
+  ent: ['ENT'],
+  ophthalmology: ['ophthalmology'],
+  pulmonology: ['pulmonology'],
+  gastroenterology: ['gastroenterology', 'hepatology'],
+  endocrinology: ['endocrinology', 'diabetology'],
+  nephrology: ['nephrology'],
+  oncology: ['medical oncology', 'radiation oncology', 'surgical oncology', 'haematology'],
+  urology: ['urology'],
+  dentistry: ['dentistry', 'orthodontics', 'endodontics'],
+  physiotherapy: [
+    'physiotherapy',
+    'physical medicine and rehabilitation',
+    'pain management',
+    'sports medicine',
+  ],
+  other: ['intensive care', 'anaesthesiology', 'nutrition and dietetics', 'other'],
+};
+
+/** Sub-specializations that belong to a recognized specialty; empty when none is picked. */
+export function subSpecialtiesFor(specialty: string | null | undefined): readonly string[] {
+  if (!specialty) return [];
+  return subSpecialtiesBySpecialty[specialty.trim().toLowerCase()] ?? [];
+}
+
+/**
+ * Narrower specializations a doctor may claim under a broad specialty.
+ * `doc_specialization` uses the per-specialty groups above; areas of interest
+ * are a separate field.
+ */
+export const medicalSubSpecialties = [
+  'general medicine',
+  'family medicine',
+  'geriatrics',
+  'diabetology',
+  'rheumatology',
+  'clinical immunology',
+  'general surgery',
+  'laparoscopic surgery',
+  'gastrointestinal surgery',
+  'neurosurgery',
+  'plastic surgery',
+  'paediatric surgery',
+  'oncosurgery',
+  'vascular surgery',
+  'urology',
+  'orthopaedics',
+  'joint replacement',
+  'spine surgery',
+  'sports medicine',
+  'paediatrics',
+  'neonatology',
+  'paediatric cardiology',
+  'paediatric neurology',
+  'obstetrics and gynaecology',
+  'infertility',
+  'foetal medicine',
+  'dermatology',
+  'cosmetology',
+  'cardiology',
+  'interventional cardiology',
+  'electrophysiology (EP)',
+  'neurology',
+  'psychiatry',
+  'child and adolescent psychiatry',
+  'ENT',
+  'ophthalmology',
+  'pulmonology',
+  'gastroenterology',
+  'hepatology',
+  'nephrology',
+  'medical oncology',
+  'radiation oncology',
+  'surgical oncology',
+  'haematology',
+  'intensive care',
+  'anaesthesiology',
+  'pain management',
+  'physical medicine and rehabilitation',
+  'dentistry',
+  'orthodontics',
+  'endodontics',
+  'physiotherapy',
+  'nutrition and dietetics',
+  'other',
+] as const;
+
 export const insuranceTypes = [
   'professional indemnity',
   'public liability',

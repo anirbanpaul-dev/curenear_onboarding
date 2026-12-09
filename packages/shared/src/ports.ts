@@ -423,6 +423,7 @@ export interface UserCreateInput {
   id: string;
   email: string;
   name: string;
+  mobile?: string | null;
   passwordHash: string;
   role: Role;
   mustChangePassword?: boolean;
@@ -615,9 +616,25 @@ export interface MasterDataRepository {
     list(stateId?: string): Promise<DistrictRecord[]>;
   };
   pincodes: {
-    /** Prefix match on the PIN and on the office name. */
-    search(input: { q: string; limit: number }): Promise<PincodeRecord[]>;
+    /**
+     * Prefix match on the PIN and on the office name. Inactive rows are hidden
+     * from provider forms and only returned when the admin directory asks for them.
+     */
+    search(input: {
+      q: string;
+      limit: number;
+      includeInactive?: boolean;
+    }): Promise<PincodeRecord[]>;
+    /** Paged directory listing for the admin screen; `q` is optional. */
+    list(input: {
+      q?: string;
+      page: number;
+      pageSize: number;
+      includeInactive?: boolean;
+    }): Promise<{ rows: PincodeRecord[]; total: number }>;
     findByPin(pinCode: string): Promise<PincodeRecord | null>;
+    /** Flips `is_active` for the given PIN codes; returns the rows changed. */
+    setActive(pinCodes: string[], isActive: boolean): Promise<number>;
     stats(): Promise<PincodeImportStats>;
   };
   specialties: {
@@ -670,6 +687,8 @@ export interface OrganizationCreateInput {
   primaryPinCode: string | null;
   typeData: Record<string, unknown>;
   createdByUserId: string;
+  /** Set when a provider registers itself; NULL for staff-created drafts. */
+  ownerUserId?: string | null;
 }
 
 /** Columns on `provider_organizations` a section save may touch. */
@@ -790,6 +809,7 @@ export interface DoctorProfileWriteInput {
   systemOfMedicine: string;
   specialtyId?: string | null;
   specialtyName?: string | null;
+  specialization?: string[];
   qualifications?: Array<Record<string, unknown>>;
   photoDocumentId?: string | null;
   status?: DoctorProfileRecord['status'];
@@ -825,8 +845,15 @@ export interface ProviderOnboardingRepository {
   /** Newest first; staff pass their own user id, administrators omit it. */
   listOrganizations(filter: {
     createdByUserId?: string;
+    /** Matches the creator or the assigned staff member. */
+    visibleToUserId?: string;
     limit?: number;
   }): Promise<ProviderOrganizationRecord[]>;
+  /** Admin-only staff hand-over; `staffUserId: null` clears it. */
+  assignStaff(input: {
+    id: string;
+    staffUserId: string | null;
+  }): Promise<ProviderOrganizationRecord | null>;
   findOrganizationById(
     id: string,
     options?: { includeDeleted?: boolean },

@@ -4,6 +4,7 @@ import {
   adminOnlyFieldsFor,
   assessCompleteness,
   assertEventPayloadIsSafe,
+  can,
   formSectionsFor,
   importTestCatalogueCsv,
   parseRepeaterItem,
@@ -240,18 +241,41 @@ export function createProviderOnboardingService(deps: ServiceDeps) {
     throw new AppError('NOT_FOUND', 'Provider not found');
   }
 
+  /** A provider owns its organization; a staff member may be assigned to it. */
+  function isOwnerOrAssignedStaff(actor: Actor, organization: ProviderOrganizationRecord): boolean {
+    return (
+      organization.createdByUserId === actor.userId ||
+      organization.assignedStaffUserId === actor.userId
+    );
+  }
+
   function assertAccess(actor: Actor, organization: ProviderOrganizationRecord): void {
-    // Read and write share one rule: staff only see their own drafts, admins see
-    // everything. Anything else is a 404, never a 403.
+    // Write rule: staff only change drafts they own or were assigned, admins
+    // change everything. Anything else is a 404, never a 403.
     if (actor.role === 'ADMIN') return;
-    if (organization.createdByUserId !== actor.userId) notFound();
+    if (!isOwnerOrAssignedStaff(actor, organization)) notFound();
     if (!isOwnerEditableStatus(organization.status)) notFound();
   }
 
-  async function load(actor: Actor, id: string): Promise<ProviderOrganizationRecord> {
+  /**
+   * Read rule: a provider keeps seeing its application after submitting it, so it
+   * can follow the review. Staff still open only their editable drafts.
+   */
+  function assertReadAccess(actor: Actor, organization: ProviderOrganizationRecord): void {
+    if (actor.role === 'ADMIN') return;
+    if (!isOwnerOrAssignedStaff(actor, organization)) notFound();
+    if (actor.role === 'STAFF' && !isOwnerEditableStatus(organization.status)) notFound();
+  }
+
+  async function load(
+    actor: Actor,
+    id: string,
+    mode: 'read' | 'write' = 'write',
+  ): Promise<ProviderOrganizationRecord> {
     const organization = await repositories.onboarding.findOrganizationById(id);
     if (!organization) notFound();
-    assertAccess(actor, organization);
+    if (mode === 'read') assertReadAccess(actor, organization);
+    else assertAccess(actor, organization);
     return organization;
   }
 
@@ -806,9 +830,56 @@ export function createProviderOnboardingService(deps: ServiceDeps) {
 
     async list(actor: Actor): Promise<ProviderOrganizationRecord[]> {
       const rows = await repositories.onboarding.listOrganizations(
-        actor.role === 'ADMIN' ? {} : { createdByUserId: actor.userId },
+        actor.role === 'ADMIN'
+          ? {}
+          : actor.role === 'PROVIDER'
+            ? { createdByUserId: actor.userId }
+            : // Staff see what they onboarded and what an admin assigned to them.
+              { visibleToUserId: actor.userId },
       );
-      return rows.map((row) => visibleOrganization(row, actor));
+      // Staff work on drafts only: a submitted application no longer opens for them.
+      return rows
+        .filter((row) => actor.role !== 'STAFF' || isOwnerEditableStatus(row.status))
+        .map((row) => visibleOrganization(row, actor));
+    },
+
+    /**
+     * Admin only: hand a provider to one staff member, or clear the assignment.
+     * One staff member can hold any number of providers.
+     */
+    async assignStaff(
+      actor: Actor,
+      id: string,
+      staffUserId: string | null,
+      ctx: RequestContext,
+    ): Promise<ProviderOrganizationRecord> {
+      if (!can({ id: actor.userId, role: actor.role }, 'staff.manage')) {
+        throw new AppError('FORBIDDEN', 'Only administrators can assign staff');
+      }
+
+      const organization = await repositories.onboarding.findOrganizationById(id);
+      if (!organization) notFound();
+
+      if (staffUserId) {
+        const staff = await repositories.staff.findById(staffUserId);
+        if (!staff || staff.role !== 'STAFF') {
+          throw new AppError('VALIDATION_ERROR', 'Choose an active staff member');
+        }
+      }
+
+      const updated = await repositories.onboarding.assignStaff({ id, staffUserId });
+      if (!updated) notFound();
+
+      await audit(repositories, {
+        actor,
+        action: 'provider.staff_assigned',
+        entityId: id,
+        ctx,
+        changedFieldKeys: ['assigned_staff_user_id'],
+        occurredAt: now(),
+      });
+
+      return visibleOrganization(updated, actor);
     },
 
     /** Duplicate warnings for the start page, before any draft exists. */
@@ -826,7 +897,7 @@ export function createProviderOnboardingService(deps: ServiceDeps) {
     },
 
     async get(actor: Actor, id: string): Promise<OrganizationDetail> {
-      await load(actor, id);
+      await load(actor, id, 'read');
       const [{ snapshot: value, completeness }, history] = await Promise.all([
         withSnapshot(id),
         repositories.onboarding.listStatusHistory(id, 50),
@@ -849,7 +920,7 @@ export function createProviderOnboardingService(deps: ServiceDeps) {
     },
 
     async completeness(actor: Actor, id: string): Promise<CompletenessReport> {
-      await load(actor, id);
+      await load(actor, id, 'read');
       return (await withSnapshot(id)).completeness;
     },
 
@@ -1035,6 +1106,14 @@ export function createProviderOnboardingService(deps: ServiceDeps) {
         const specialtyId = specialtyName
           ? await resolveSpecialtyId(repos, specialtyName)
           : (existing?.specialtyId ?? null);
+        // Sub-specializations are a list of labels; an empty save keeps the
+        // previous list so a section save does not wipe it.
+        const specialization = Array.isArray(values.doc_specialization)
+          ? values.doc_specialization
+              .filter((value): value is string => typeof value === 'string')
+              .map((value) => value.trim())
+              .filter(Boolean)
+          : (existing?.specialization ?? []);
         const qualifications = Array.isArray(values.doc_qualifications)
           ? (values.doc_qualifications as Array<Record<string, unknown>>)
           : (existing?.qualifications ?? []);
@@ -1054,6 +1133,7 @@ export function createProviderOnboardingService(deps: ServiceDeps) {
             systemOfMedicine,
             specialtyId,
             specialtyName,
+            specialization,
             qualifications,
             photoDocumentId: photo?.id ?? existing?.photoDocumentId ?? null,
             status: existing?.status ?? 'doctor_confirmed',
@@ -1183,7 +1263,7 @@ export function createProviderOnboardingService(deps: ServiceDeps) {
         const clinic = await repositories.onboarding.findOrganizationById(
           input.clinic_organization_id,
         );
-        if (!clinic || clinic.providerType !== 'clinic') {
+        if (!clinic || clinic.providerType !== 'clinic' || clinic.status !== 'APPROVED') {
           throw new AppError('VALIDATION_ERROR', 'Choose an onboarded clinic to link');
         }
       }
@@ -1336,6 +1416,7 @@ export function createProviderOnboardingService(deps: ServiceDeps) {
             systemOfMedicine: input.system_of_medicine,
             specialtyId,
             specialtyName: input.specialty ?? null,
+            specialization: input.specialization ?? [],
             qualifications: input.qualifications ?? [],
             status: 'invited',
           });

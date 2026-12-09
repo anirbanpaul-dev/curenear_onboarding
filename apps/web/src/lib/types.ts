@@ -131,6 +131,13 @@ export interface PincodeDto {
   isActive: boolean;
 }
 
+export interface PincodePageDto {
+  rows: PincodeDto[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
 export interface PincodeStatsDto {
   totalPins: number;
   totalDistricts: number;
@@ -317,6 +324,8 @@ export interface OrganizationDto {
   profileData: Record<string, unknown>;
   publicationConsents: Record<string, unknown>;
   createdByUserId: string;
+  ownerUserId: string | null;
+  assignedStaffUserId: string | null;
   submittedAt: string | null;
   approvedAt: string | null;
   version: number;
@@ -350,6 +359,7 @@ export interface DoctorProfileDto {
   systemOfMedicine: string;
   specialtyId: string | null;
   specialtyName: string | null;
+  specialization: string[];
   qualifications: Array<Record<string, unknown>>;
   photoDocumentId: string | null;
   status: string;

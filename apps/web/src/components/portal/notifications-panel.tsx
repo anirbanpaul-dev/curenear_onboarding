@@ -2,17 +2,18 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import type { NotificationDto, NotificationListResult } from '@curenear/shared';
+import type { NotificationDto, NotificationListResult, Role } from '@curenear/shared';
 import { Badge, Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 
 export interface NotificationsPanelProps {
-  role: 'ADMIN' | 'STAFF';
+  role: Role;
 }
 
-function linkFor(notification: NotificationDto, role: 'ADMIN' | 'STAFF'): string {
+function linkFor(notification: NotificationDto, role: Role): string {
   if (notification.entityType === 'provider_organization' && notification.entityId) {
-    return role === 'ADMIN' ? `/admin/review/${notification.entityId}` : '/staff/providers';
+    if (role === 'ADMIN') return `/admin/review/${notification.entityId}`;
+    return role === 'PROVIDER' ? '/portal' : '/staff/providers';
   }
   return '/notifications';
 }

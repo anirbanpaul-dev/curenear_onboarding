@@ -90,6 +90,28 @@ export function authorize(
   facts: ResourceFacts = {},
 ): Authorization {
   if (actor.role === 'ADMIN') return allow('all');
+
+  // A self-registered provider may only work on the organization it owns.
+  if (actor.role === 'PROVIDER') {
+    if (permission === 'provider:read') {
+      if (facts.ownerUserId && facts.ownerUserId !== actor.userId) {
+        return deny('Providers may only act on their own organization');
+      }
+      return allow('own');
+    }
+    if (permission !== 'provider:update' && permission !== 'provider:submit') {
+      return deny('Providers may only act on their own organization');
+    }
+    if (!facts.status) return deny('Provider status is required');
+    if (facts.ownerUserId && facts.ownerUserId !== actor.userId) {
+      return deny('Providers may only act on their own organization');
+    }
+    if (!isStaffEditableStatus(facts.status)) {
+      return deny('The application is no longer open for changes');
+    }
+    return allow('own');
+  }
+
   if (actor.role !== 'STAFF') return deny('Unknown role');
 
   const target = mapPermission(actor, permission);

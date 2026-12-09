@@ -83,6 +83,12 @@ export interface AdminProviderFilters {
   stateId: string | null;
   districtId: string | null;
   onboardedByUserId: string | null;
+  /**
+   * Staff scope: the providers this user onboarded or that an admin assigned to
+   * them. Set by the staff workspace only; the admin directory uses
+   * `onboardedByUserId`.
+   */
+  visibleToUserId: string | null;
   createdFrom: Date | null;
   /** Inclusive day end, already advanced by one day by the service. */
   createdBefore: Date | null;

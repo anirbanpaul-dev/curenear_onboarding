@@ -270,6 +270,20 @@ describe('diagnostic centre schema (field-spec 8)', () => {
   });
 });
 
+describe('completeness with an answered No', () => {
+  it('counts a required boolean answered No as present', () => {
+    expect(missingRequired('pharmacy', pharmacyPayload)).not.toContain('ph_delivery');
+    expect(missingRequired('diagnostic_centre', diagnosticPayload)).not.toContain('dc_nabl_flag');
+    expect(missingRequired('care_provider', carePayload())).not.toContain('cp_subcontract_flag');
+  });
+
+  it('still reports a required boolean with no answer as missing', () => {
+    const { ph_delivery, ...unanswered } = pharmacyPayload;
+    void ph_delivery;
+    expect(missingRequired('pharmacy', unanswered)).toContain('ph_delivery');
+  });
+});
+
 describe('care provider schema (field-spec 5)', () => {
   it('accepts a complete payload for a non-clinical category', () => {
     expect(collectTypeDataIssues('care_provider', carePayload())).toEqual([]);

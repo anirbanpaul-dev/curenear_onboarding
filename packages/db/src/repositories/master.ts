@@ -34,6 +34,25 @@ function mapPincode(row: PincodeRow): PincodeRecord {
   };
 }
 
+/** Digits search the PIN itself; anything else searches office names. */
+function pincodeWhere(q: string | undefined, includeInactive: boolean): Prisma.PinCodeWhereInput {
+  const needle = (q ?? '').trim();
+  const pinPrefix = /^\d{1,6}$/.test(needle);
+  return {
+    ...(includeInactive ? {} : { isActive: true }),
+    ...(needle === ''
+      ? {}
+      : pinPrefix
+        ? {
+            OR: [
+              { pinCode: { startsWith: needle } },
+              { officeName: { startsWith: needle, mode: 'insensitive' as const } },
+            ],
+          }
+        : { officeName: { startsWith: needle, mode: 'insensitive' as const } }),
+  };
+}
+
 type ListFilters = {
   search?: string;
   providerType?: string;
@@ -208,29 +227,29 @@ export function createMasterDataRepository(db: DbClient): MasterDataRepository {
     },
 
     pincodes: {
-      async search({ q, limit }) {
-        const needle = q.trim();
-        // Digits search the PIN itself; anything else searches office names.
-        const pinPrefix = /^\d{1,6}$/.test(needle);
-        const where: Prisma.PinCodeWhereInput = {
-          isActive: true,
-          ...(pinPrefix
-            ? {
-                OR: [
-                  { pinCode: { startsWith: needle } },
-                  { officeName: { startsWith: needle, mode: 'insensitive' } },
-                ],
-              }
-            : { officeName: { startsWith: needle, mode: 'insensitive' } }),
-        };
-
+      async search({ q, limit, includeInactive = false }) {
         const rows = await db.pinCode.findMany({
-          where,
+          where: pincodeWhere(q, includeInactive),
           include: pincodeInclude,
           orderBy: { pinCode: 'asc' },
           take: limit,
         });
         return rows.map(mapPincode);
+      },
+
+      async list({ q, page, pageSize, includeInactive = false }) {
+        const where = pincodeWhere(q, includeInactive);
+        const [rows, total] = await Promise.all([
+          db.pinCode.findMany({
+            where,
+            include: pincodeInclude,
+            orderBy: { pinCode: 'asc' },
+            skip: (page - 1) * pageSize,
+            take: pageSize,
+          }),
+          db.pinCode.count({ where }),
+        ]);
+        return { rows: rows.map(mapPincode), total };
       },
 
       async findByPin(pinCode) {
@@ -239,6 +258,15 @@ export function createMasterDataRepository(db: DbClient): MasterDataRepository {
           include: pincodeInclude,
         });
         return row ? mapPincode(row) : null;
+      },
+
+      async setActive(pinCodes, isActive) {
+        if (pinCodes.length === 0) return 0;
+        const result = await db.pinCode.updateMany({
+          where: { pinCode: { in: pinCodes } },
+          data: { isActive },
+        });
+        return result.count;
       },
 
       async stats() {

@@ -23,6 +23,8 @@ datasource db {
 enum Role {
   ADMIN
   STAFF
+  /// Self-registered service provider; sees only its own organization.
+  PROVIDER
 }
 
 enum UserStatus {
@@ -156,6 +158,8 @@ model User {
   createdProviders          Provider[]                   @relation("ProviderCreator")
   reviewedProviders         Provider[]                   @relation("ProviderReviewer")
   createdOrganizations      ProviderOrganization[]       @relation("ProviderOrganizationCreator")
+  ownedOrganizations        ProviderOrganization[]       @relation("ProviderOrganizationOwner")
+  assignedOrganizations     ProviderOrganization[]       @relation("ProviderOrganizationStaff")
   approvedOrganizations     ProviderOrganization[]       @relation("ProviderOrganizationApprover")
   providerStatusChanges     ProviderStatusHistory[]
   uploadedProviderDocuments ProviderDocument[]
@@ -677,6 +681,10 @@ model ProviderOrganization {
   /// Per-field publication consent and the provider declarations.
   publicationConsents   Json                       @default("{}") @map("publication_consents")
   createdByUserId       String                     @map("created_by_user_id") @db.Uuid
+  /// The provider's own login for self-service onboarding (PROVIDER role).
+  ownerUserId           String?                    @map("owner_user_id") @db.Uuid
+  /// Staff member who handles this provider after self-registration.
+  assignedStaffUserId   String?                    @map("assigned_staff_user_id") @db.Uuid
   submittedAt           DateTime?                  @map("submitted_at")
   approvedAt            DateTime?                  @map("approved_at")
   approvedByUserId      String?                    @map("approved_by_user_id") @db.Uuid
@@ -695,6 +703,8 @@ model ProviderOrganization {
   updatedAt             DateTime                   @updatedAt @map("updated_at")
 
   createdBy             User                         @relation("ProviderOrganizationCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  owner                 User?                        @relation("ProviderOrganizationOwner", fields: [ownerUserId], references: [id], onDelete: SetNull)
+  assignedStaff         User?                        @relation("ProviderOrganizationStaff", fields: [assignedStaffUserId], references: [id], onDelete: SetNull)
   approvedBy            User?                        @relation("ProviderOrganizationApprover", fields: [approvedByUserId], references: [id], onDelete: SetNull)
   primaryDistrict       District?                    @relation("ProviderOrganizationDistrict", fields: [primaryDistrictId], references: [id], onDelete: SetNull)
   primaryState          State?                       @relation("ProviderOrganizationState", fields: [primaryStateId], references: [id], onDelete: SetNull)
@@ -726,6 +736,8 @@ model ProviderOrganization {
   @@index([primaryPinCode])
   @@index([primaryPinCode, providerType, status])
   @@index([createdByUserId, status])
+  @@index([ownerUserId])
+  @@index([assignedStaffUserId])
   @@index([deletedAt])
   @@index([primaryDistrictId])
   @@index([primaryStateId])
@@ -952,6 +964,8 @@ model DoctorProfile {
   systemOfMedicine  String              @map("system_of_medicine")
   specialtyId       String?             @map("specialty_id") @db.Uuid
   specialtyName     String?             @map("specialty_name")
+  /// Narrower specializations chosen in onboarding; separate from interests.
+  specialization    String[]            @default([])
   qualifications    Json                @default("[]")
   photoDocumentId   String?             @map("photo_document_id") @db.Uuid
   status            DoctorProfileStatus @default(invited)

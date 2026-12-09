@@ -68,6 +68,11 @@ function whereSql(filters: AdminProviderFilters): Prisma.Sql {
   if (filters.onboardedByUserId) {
     conditions.push(Prisma.sql`o.created_by_user_id = ${filters.onboardedByUserId}::uuid`);
   }
+  if (filters.visibleToUserId) {
+    conditions.push(
+      Prisma.sql`(o.created_by_user_id = ${filters.visibleToUserId}::uuid OR o.assigned_staff_user_id = ${filters.visibleToUserId}::uuid)`,
+    );
+  }
   if (filters.createdFrom) conditions.push(Prisma.sql`o.created_at >= ${filters.createdFrom}`);
   if (filters.createdBefore) conditions.push(Prisma.sql`o.created_at < ${filters.createdBefore}`);
   if (filters.submittedFrom) {

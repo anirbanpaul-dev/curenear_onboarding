@@ -260,9 +260,50 @@ const masterNameSchema = z.string().trim().min(2, 'Enter a name').max(160);
 
 export const pincodeSearchQuerySchema = z.object({
   q: z.string().trim().min(2, 'Type at least two characters').max(60),
+  /** Admin directory view: inactive rows are hidden from provider forms. */
+  includeInactive: z.enum(['true', 'false']).optional(),
 });
 
 export const pincodeParamSchema = z.object({ pin: pinCodeSchema });
+
+/** Admin staff hand-over: `null` clears the assignment. */
+export const assignProviderStaffSchema = z
+  .object({ staffUserId: z.string().uuid().nullable() })
+  .strict();
+
+/**
+ * A service provider that registers itself. The account and one draft
+ * organization are created together, so the provider can sign in at once.
+ */
+export const registerProviderSchema = z
+  .object({
+    provider_type: z.enum(providerTypes),
+    legal_name: z.string().trim().min(2, 'Enter the registered name').max(200),
+    contact_name: z.string().trim().min(2, 'Enter your name').max(120),
+    email: z.string().trim().toLowerCase().email('Enter a valid email address').max(200),
+    mobile: mobileSchema,
+    password: z.string().min(1, 'Choose a password').max(200),
+  })
+  .strict();
+export type RegisterProviderInput = z.infer<typeof registerProviderSchema>;
+
+/** Bulk enable/disable of directory rows (PIN codes a provider may pick). */
+export const pincodeStatusUpdateSchema = z.object({
+  pinCodes: z
+    .array(pinCodeSchema)
+    .min(1, 'Select at least one PIN code')
+    .max(500, 'Update at most 500 PIN codes at a time'),
+  isActive: z.boolean(),
+});
+
+/** Admin directory page: paged listing with an optional PIN or office filter. */
+export const pincodeListQuerySchema = z.object({
+  q: z.string().trim().max(60).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(25),
+  includeInactive: z.enum(['true', 'false']).optional(),
+});
+export type PincodeListQuery = z.infer<typeof pincodeListQuerySchema>;
 
 export const masterListQuerySchema = z.object({
   q: z.string().trim().max(120).optional(),

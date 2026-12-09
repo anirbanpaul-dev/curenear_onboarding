@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api, ApiClientError } from '@/lib/api-client';
 import { formatDateTime } from '@/lib/utils';
 import {
@@ -17,25 +17,82 @@ import {
   TableRow,
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Input, Select } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import type { PincodeDto, PincodeImportSummaryDto, PincodeStatsDto } from '@/lib/types';
+import type {
+  PincodeDto,
+  PincodeImportSummaryDto,
+  PincodePageDto,
+  PincodeStatsDto,
+} from '@/lib/types';
 
 /**
  * PIN code tab: browser upload of the India Post CSV (same importer as
- * scripts/import-pincodes.ts) plus a read-only search over what was imported.
+ * scripts/import-pincodes.ts), a paged list of what was imported, and
+ * enable/disable actions on each row or in bulk.
  */
 export function PincodePanel({ stats: initialStats }: { stats: PincodeStatsDto }) {
   const [stats, setStats] = useState(initialStats);
   const [query, setQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
+  const [showInactive, setShowInactive] = useState(false);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
   const [rows, setRows] = useState<PincodeDto[]>([]);
+  const [total, setTotal] = useState(0);
   const [state, setState] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
+  const [reloadKey, setReloadKey] = useState(0);
+
+  const [selected, setSelected] = useState<string[]>([]);
+  const [updating, setUpdating] = useState(false);
+  const [busyPin, setBusyPin] = useState<string | null>(null);
+  const [actionMessage, setActionMessage] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const [file, setFile] = useState<File | null>(null);
   const [dryRun, setDryRun] = useState(false);
   const [importing, setImporting] = useState(false);
   const [summary, setSummary] = useState<PincodeImportSummaryDto | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
+
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+
+  // The typed filter waits for a pause, so each keystroke does not load a page.
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedQuery(query.trim());
+      setPage(1);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [query]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setState('loading');
+    const params = new URLSearchParams({
+      page: String(page),
+      pageSize: String(pageSize),
+    });
+    if (debouncedQuery) params.set('q', debouncedQuery);
+    if (showInactive) params.set('includeInactive', 'true');
+
+    api
+      .get<PincodePageDto>(`/api/v1/admin/master/pincodes?${params.toString()}`)
+      .then((result) => {
+        if (cancelled) return;
+        setRows(result.data.rows);
+        setTotal(result.data.total);
+        setSelected([]);
+        setState('done');
+      })
+      .catch(() => {
+        if (!cancelled) setState('error');
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [debouncedQuery, page, pageSize, showInactive, reloadKey]);
 
   async function upload(): Promise<void> {
     if (!file) return;
@@ -52,7 +109,10 @@ export function PincodePanel({ stats: initialStats }: { stats: PincodeStatsDto }
       );
       setSummary(result.data);
       // A dry run writes nothing, so the status cards keep their values.
-      if (!dryRun) setStats(result.data.stats);
+      if (!dryRun) {
+        setStats(result.data.stats);
+        setReloadKey((key) => key + 1);
+      }
     } catch (error) {
       setImportError(
         error instanceof ApiClientError ? error.message : 'The import could not be completed.',
@@ -62,34 +122,44 @@ export function PincodePanel({ stats: initialStats }: { stats: PincodeStatsDto }
     }
   }
 
-  useEffect(() => {
-    const needle = query.trim();
-    if (needle.length < 2) {
-      setRows([]);
-      setState('idle');
-      return;
+  const updateStatus = useCallback(async (pinCodes: string[], isActive: boolean) => {
+    if (pinCodes.length === 0) return;
+    setUpdating(true);
+    setActionError(null);
+    setActionMessage(null);
+    try {
+      const result = await api.patch<{ changed: number }>('/api/v1/admin/master/pincodes', {
+        pinCodes,
+        isActive,
+      });
+      setActionMessage(
+        `${result.data.changed} PIN code${result.data.changed === 1 ? '' : 's'} marked ${
+          isActive ? 'active' : 'inactive'
+        }.`,
+      );
+      setSelected([]);
+      setReloadKey((key) => key + 1);
+    } catch (error) {
+      setActionError(
+        error instanceof ApiClientError ? error.message : 'The update could not be completed.',
+      );
+    } finally {
+      setUpdating(false);
+      setBusyPin(null);
     }
+  }, []);
 
-    let cancelled = false;
-    setState('loading');
-    const timer = setTimeout(async () => {
-      try {
-        const result = await api.get<PincodeDto[]>(
-          `/api/v1/master/pincodes/search?q=${encodeURIComponent(needle)}`,
-        );
-        if (cancelled) return;
-        setRows(result.data);
-        setState('done');
-      } catch {
-        if (!cancelled) setState('error');
-      }
-    }, 250);
+  function toggleAll(): void {
+    setSelected(selected.length === rows.length ? [] : rows.map((row) => row.pinCode));
+  }
 
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [query]);
+  function toggleOne(pinCode: string): void {
+    setSelected((current) =>
+      current.includes(pinCode)
+        ? current.filter((entry) => entry !== pinCode)
+        : [...current, pinCode],
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -204,7 +274,8 @@ export function PincodePanel({ stats: initialStats }: { stats: PincodeStatsDto }
         <CardHeader>
           <CardTitle>Directory</CardTitle>
           <CardDescription>
-            Read-only: to correct an entry, upload a fresh CSV rather than editing rows here.
+            Read-only rows: a correction belongs in the CSV you upload. You can switch a PIN code
+            off here when the service does not cover it yet.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-3">
@@ -234,52 +305,195 @@ export function PincodePanel({ stats: initialStats }: { stats: PincodeStatsDto }
 
       <Card>
         <CardHeader>
-          <CardTitle>Search</CardTitle>
-          <CardDescription>Prefix search on the PIN code or the office name.</CardDescription>
+          <CardTitle>PIN codes and status</CardTitle>
+          <CardDescription>
+            Inactive PIN codes disappear from every provider form; providers that already serve them
+            keep working.
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
-          <div className="max-w-sm">
-            <Label htmlFor="pincode-search">PIN or office</Label>
-            <Input
-              id="pincode-search"
-              placeholder="7000"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </div>
-          {state === 'loading' ? <p className="text-sm text-muted-foreground">Searching…</p> : null}
-          {state === 'error' ? (
-            <p className="text-sm text-destructive">Could not search the directory.</p>
-          ) : null}
-          {state === 'done' ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>PIN</TableHead>
-                  <TableHead>Office</TableHead>
-                  <TableHead>District</TableHead>
-                  <TableHead>State</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={4} className="py-6 text-center text-muted-foreground">
-                      No PIN codes match that search.
-                    </TableCell>
-                  </TableRow>
-                ) : null}
-                {rows.map((row) => (
-                  <TableRow key={row.pinCode}>
-                    <TableCell className="font-mono text-xs">{row.pinCode}</TableCell>
-                    <TableCell>{row.officeName}</TableCell>
-                    <TableCell>{row.districtName ?? '—'}</TableCell>
-                    <TableCell>{row.stateName ?? '—'}</TableCell>
-                  </TableRow>
+          <div className="flex flex-wrap items-end gap-4">
+            <div className="w-full max-w-sm">
+              <Label htmlFor="pincode-search">PIN or office</Label>
+              <Input
+                id="pincode-search"
+                placeholder="700091 or Salt Lake"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </div>
+            <label className="flex items-center gap-2 pb-2 text-sm">
+              <input
+                type="checkbox"
+                checked={showInactive}
+                onChange={(event) => {
+                  setShowInactive(event.target.checked);
+                  setPage(1);
+                }}
+              />
+              Show inactive
+            </label>
+            <div className="w-28 pb-0.5">
+              <Label htmlFor="pincode-page-size">Rows</Label>
+              <Select
+                id="pincode-page-size"
+                value={String(pageSize)}
+                onChange={(event) => {
+                  setPageSize(Number(event.target.value));
+                  setPage(1);
+                }}
+              >
+                {[25, 50, 100].map((size) => (
+                  <option key={size} value={size}>
+                    {size}
+                  </option>
                 ))}
-              </TableBody>
-            </Table>
+              </Select>
+            </div>
+          </div>
+
+          {selected.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2 rounded-md border bg-secondary/40 px-3 py-2 text-sm">
+              <span>{selected.length} selected</span>
+              <Button
+                size="sm"
+                onClick={() => void updateStatus(selected, false)}
+                disabled={updating}
+                data-testid="pincodes-deactivate"
+              >
+                Mark inactive
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void updateStatus(selected, true)}
+                disabled={updating}
+                data-testid="pincodes-activate"
+              >
+                Mark active
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setSelected([])} disabled={updating}>
+                Clear
+              </Button>
+            </div>
           ) : null}
+
+          {actionMessage ? (
+            <p
+              role="status"
+              className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-950"
+            >
+              {actionMessage}
+            </p>
+          ) : null}
+          {actionError ? (
+            <p
+              role="alert"
+              className="rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+            >
+              {actionError}
+            </p>
+          ) : null}
+
+          {state === 'error' ? (
+            <p className="text-sm text-destructive">Could not load the directory.</p>
+          ) : null}
+
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-10">
+                  <input
+                    type="checkbox"
+                    aria-label="Select all rows"
+                    checked={rows.length > 0 && selected.length === rows.length}
+                    onChange={toggleAll}
+                  />
+                </TableHead>
+                <TableHead>PIN</TableHead>
+                <TableHead>Office</TableHead>
+                <TableHead>District</TableHead>
+                <TableHead>State</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Action</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {state === 'loading' && rows.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={7} className="py-6 text-center text-muted-foreground">
+                    Loading PIN codes…
+                  </TableCell>
+                </TableRow>
+              ) : null}
+              {state !== 'loading' && rows.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={7} className="py-6 text-center text-muted-foreground">
+                    No PIN codes match this filter.
+                  </TableCell>
+                </TableRow>
+              ) : null}
+              {rows.map((row) => (
+                <TableRow key={row.pinCode}>
+                  <TableCell>
+                    <input
+                      type="checkbox"
+                      aria-label={`Select ${row.pinCode}`}
+                      checked={selected.includes(row.pinCode)}
+                      onChange={() => toggleOne(row.pinCode)}
+                    />
+                  </TableCell>
+                  <TableCell className="font-mono text-xs">{row.pinCode}</TableCell>
+                  <TableCell>{row.officeName}</TableCell>
+                  <TableCell>{row.districtName ?? '—'}</TableCell>
+                  <TableCell>{row.stateName ?? '—'}</TableCell>
+                  <TableCell>{row.isActive ? 'Active' : 'Inactive'}</TableCell>
+                  <TableCell className="text-right">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={updating || busyPin === row.pinCode}
+                      onClick={() => {
+                        setBusyPin(row.pinCode);
+                        void updateStatus([row.pinCode], !row.isActive);
+                      }}
+                    >
+                      {row.isActive ? 'Mark inactive' : 'Mark active'}
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <p className="text-muted-foreground">
+              {total === 0
+                ? 'No rows'
+                : `${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, total)} of ${total.toLocaleString('en-IN')}`}
+            </p>
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={page <= 1 || state === 'loading'}
+                onClick={() => setPage((current) => Math.max(1, current - 1))}
+              >
+                Previous
+              </Button>
+              <span className="text-muted-foreground">
+                Page {page} of {pageCount}
+              </span>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={page >= pageCount || state === 'loading'}
+                onClick={() => setPage((current) => Math.min(pageCount, current + 1))}
+              >
+                Next
+              </Button>
+            </div>
+          </div>
         </CardContent>
       </Card>
     </div>
