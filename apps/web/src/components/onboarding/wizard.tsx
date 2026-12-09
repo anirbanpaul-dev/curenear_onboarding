@@ -229,24 +229,7 @@ export function OnboardingWizard({
             {completed} of {sections.length} sections complete · {progress}%
           </p>
         </div>
-        <div className="lg:hidden">
-          <label htmlFor="wizard-step" className="sr-only">
-            Step
-          </label>
-          <select
-            id="wizard-step"
-            className="w-full rounded-md border border-input bg-card p-2 text-sm"
-            value={activeKey}
-            onChange={(event) => setActiveKey(event.target.value)}
-          >
-            {steps.map((step) => (
-              <option key={step.key} value={step.key}>
-                {step.title}
-              </option>
-            ))}
-          </select>
-        </div>
-        <nav aria-label="Form sections" className="hidden space-y-1 lg:block">
+        <nav aria-label="Form sections" className="space-y-1">
           {sections.map((section) => {
             const state = stateFor(section);
             return (
