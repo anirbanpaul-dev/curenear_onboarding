@@ -196,6 +196,23 @@ describe('provider read scope after submission', () => {
     );
   });
 
+  it('keeps a submitted application out of the staff list', async () => {
+    const { service } = setup(
+      organization({
+        status: 'SUBMITTED',
+        submittedAt: NOW,
+        assignedStaffUserId: staff.userId,
+      }),
+    );
+    await expect(service.list(staff)).resolves.toEqual([]);
+  });
+
+  it('lists the draft a staff member is assigned to', async () => {
+    const { service } = setup(organization({ assignedStaffUserId: staff.userId }));
+    const rows = await service.list(staff);
+    expect(rows.map((row) => row.code)).toEqual(['CN-CL-000001']);
+  });
+
   it('lets assigned staff open their draft and keeps it hidden from other staff', async () => {
     const assigned = setup(organization({ assignedStaffUserId: staff.userId }));
     await expect(

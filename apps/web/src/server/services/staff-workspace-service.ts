@@ -1,4 +1,5 @@
 import {
+  ownerEditableStatuses,
   pageMeta,
   type Actor,
   type AdminProviderFilters,
@@ -15,10 +16,11 @@ import type { ServiceDeps } from './service-deps';
 /**
  * The staff workspace.
  *
- * Every read is scoped to `created_by_user_id = actor.userId` inside the
- * service, so no query string or provider id can widen it. Provider detail,
- * documents, consents and transitions keep going through the onboarding
- * service, whose owner check returns 404 for any other staff member's records.
+ * Every read is scoped inside the service to the providers this user onboarded
+ * or that an admin assigned to them, and to the editable statuses, so no query
+ * string or provider id can widen it. Provider detail, documents, consents and
+ * transitions keep going through the onboarding service, whose access check
+ * returns 404 for a submitted record and for other staff members' drafts.
  */
 
 const DRAFT_SAMPLE = 24;
@@ -40,11 +42,13 @@ function monthKey(date: Date): string {
 function baseFilters(actor: Actor): AdminProviderFilters {
   return {
     providerTypes: [],
-    statuses: [],
     pins: [],
     stateId: null,
     districtId: null,
-    onboardedByUserId: actor.userId,
+    onboardedByUserId: null,
+    visibleToUserId: actor.userId,
+    // Staff only ever work on drafts and returned submissions.
+    statuses: [...ownerEditableStatuses],
     createdFrom: null,
     createdBefore: null,
     submittedFrom: null,
@@ -89,12 +93,11 @@ export function createStaffWorkspaceService(
 
   return {
     async list(actor: Actor, query: StaffProviderListQuery): Promise<StaffProviderListResult> {
-      const filters = toAdminProviderFilters({
-        ...(query as AdminProviderListQuery),
-        onboardedBy: actor.userId,
-      } as AdminProviderListQuery);
-      // Belt and braces: the owner is the caller, whatever the query said.
-      filters.onboardedByUserId = actor.userId;
+      const filters = toAdminProviderFilters(query as AdminProviderListQuery);
+      // Belt and braces: scope and status are the caller's, whatever the query said.
+      filters.onboardedByUserId = null;
+      filters.visibleToUserId = actor.userId;
+      filters.statuses = [...ownerEditableStatuses];
 
       const [result, facets] = await Promise.all([
         repositories.directory.search(

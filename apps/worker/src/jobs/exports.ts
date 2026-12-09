@@ -77,6 +77,7 @@ function toProviderFilters(source: ProviderFilterSource): AdminProviderFilters {
     stateId: source.state ?? null,
     districtId: source.district ?? null,
     onboardedByUserId: source.onboardedBy ?? null,
+    visibleToUserId: null,
     createdFrom: startOfDay(source.createdFrom),
     createdBefore: dayAfter(source.createdTo),
     submittedFrom: startOfDay(source.submittedFrom),

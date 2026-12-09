@@ -15,8 +15,8 @@ export default async function StaffProvidersPage() {
         <div>
           <h1 className="text-2xl font-semibold">My providers</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Only providers you onboarded. Drafts and returned submissions open for editing;
-            submitted records open read-only.
+            Only providers you onboarded or that an administrator assigned to you. A draft or
+            returned submission opens for editing; once it is submitted it leaves this list.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -28,8 +28,7 @@ export default async function StaffProvidersPage() {
       </div>
 
       <p className="text-xs text-muted-foreground">
-        Signed in as {session.user.name}. Records created by other staff members are not listed
-        here.
+        Signed in as {session.user.name}. Records of other staff members are not listed here.
       </p>
 
       <StaffDirectory />

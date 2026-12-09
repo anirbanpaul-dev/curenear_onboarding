@@ -837,7 +837,10 @@ export function createProviderOnboardingService(deps: ServiceDeps) {
             : // Staff see what they onboarded and what an admin assigned to them.
               { visibleToUserId: actor.userId },
       );
-      return rows.map((row) => visibleOrganization(row, actor));
+      // Staff work on drafts only: a submitted application no longer opens for them.
+      return rows
+        .filter((row) => actor.role !== 'STAFF' || isOwnerEditableStatus(row.status))
+        .map((row) => visibleOrganization(row, actor));
     },
 
     /**
