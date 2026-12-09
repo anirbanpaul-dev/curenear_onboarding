@@ -271,7 +271,13 @@ export function DoctorPracticeSection(props: SectionEditorProps) {
     api
       .get<OrganizationDto[]>('/api/v1/providers')
       .then((response) =>
-        setClinics(response.data.filter((row) => row.providerType === 'clinic' && !row.deletedAt)),
+        // Only an onboarded (approved) clinic can be linked. Drafts and other
+        // applications are not establishments the doctor can practise at yet.
+        setClinics(
+          response.data.filter(
+            (row) => row.providerType === 'clinic' && !row.deletedAt && row.status === 'APPROVED',
+          ),
+        ),
       )
       .catch(() => undefined);
   }, []);
@@ -417,6 +423,11 @@ export function DoctorPracticeSection(props: SectionEditorProps) {
                         </option>
                       ))}
                     </select>
+                    {clinics.length === 0 ? (
+                      <p className="text-xs text-muted-foreground">
+                        No onboarded clinic is available to link. Add the location below instead.
+                      </p>
+                    ) : null}
                   </div>
                 );
               }

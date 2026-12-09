@@ -1263,7 +1263,7 @@ export function createProviderOnboardingService(deps: ServiceDeps) {
         const clinic = await repositories.onboarding.findOrganizationById(
           input.clinic_organization_id,
         );
-        if (!clinic || clinic.providerType !== 'clinic') {
+        if (!clinic || clinic.providerType !== 'clinic' || clinic.status !== 'APPROVED') {
           throw new AppError('VALIDATION_ERROR', 'Choose an onboarded clinic to link');
         }
       }
