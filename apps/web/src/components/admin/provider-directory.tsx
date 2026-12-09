@@ -452,6 +452,19 @@ function DirectoryInner() {
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const [viewName, setViewName] = useState('');
+
+  // A tablet has no room for every column. Hide the four secondary ones there;
+  // the column chooser still turns them back on.
+  useEffect(() => {
+    if (window.innerWidth < 1024) {
+      setColumnVisibility({
+        location: false,
+        documents: false,
+        licence: false,
+        submitted_at: false,
+      });
+    }
+  }, []);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -798,14 +811,14 @@ function DirectoryInner() {
         <CardContent className="space-y-3 p-3">
           {/* One-line filter toolbar */}
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-            <div className="relative col-span-2 min-w-0 sm:col-span-1 sm:flex-1 sm:min-w-48 sm:max-w-[15rem]">
+            <div className="relative col-span-2 min-w-0 sm:col-span-1 sm:w-80">
               <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
                 <SearchIcon />
               </span>
               <Input
                 id="directory-search"
                 className="h-9 pl-9"
-                placeholder="Search name, mobile, registration or code"
+                placeholder="Search name, mobile or code"
                 value={form.q}
                 aria-label="Search providers"
                 onChange={(event) => setForm({ ...form, q: event.target.value })}
@@ -841,7 +854,7 @@ function DirectoryInner() {
 
             <div className="relative">
               <Input
-                className="h-10 w-full font-mono sm:h-9 sm:w-28"
+                className="h-10 w-full font-mono sm:h-9 sm:w-36"
                 placeholder="PIN or prefix"
                 aria-label="PIN code filter"
                 value={form.pin}
@@ -1053,97 +1066,168 @@ function DirectoryInner() {
       ) : null}
 
       <Card className="overflow-hidden shadow-sm">
-        <Table>
-          <TableHeader className="sticky top-0 z-10 bg-secondary/70 backdrop-blur">
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id} className="hover:bg-transparent">
-                {headerGroup.headers.map((header) => {
-                  const field = header.column.id;
-                  const sortable = (adminProviderSortFields as readonly string[]).includes(field);
-                  return (
-                    <TableHead
-                      key={header.id}
-                      className="h-10 whitespace-nowrap px-3 text-[11px] font-semibold"
-                      aria-sort={
-                        sort === field ? (order === 'asc' ? 'ascending' : 'descending') : 'none'
-                      }
-                    >
-                      {sortable ? (
-                        <button
-                          type="button"
-                          className="inline-flex items-center gap-1 hover:text-foreground"
-                          onClick={() => toggleSort(field)}
-                        >
-                          {flexRender(header.column.columnDef.header, header.getContext())}
-                          <span
-                            aria-hidden="true"
-                            className={cn(
-                              'text-[9px]',
-                              sort === field ? 'text-foreground' : 'text-muted-foreground/40',
-                            )}
-                          >
-                            {sort === field ? (order === 'asc' ? '▲' : '▼') : '↕'}
-                          </span>
-                        </button>
-                      ) : (
-                        flexRender(header.column.columnDef.header, header.getContext())
-                      )}
-                    </TableHead>
-                  );
-                })}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>
-            {query.isPending
-              ? Array.from({ length: 8 }).map((_, index) => (
-                  <TableRow key={`skeleton-${index}`} className="hover:bg-transparent">
-                    <TableCell colSpan={columns.length} className="px-3 py-3">
-                      <div className="h-4 animate-pulse rounded bg-secondary" />
-                    </TableCell>
-                  </TableRow>
-                ))
-              : null}
-            {!query.isPending && rows.length === 0 ? (
-              <TableRow className="hover:bg-transparent">
-                <TableCell colSpan={columns.length} className="py-16 text-center">
-                  <p className="text-sm font-medium">No providers match these filters</p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Clear a filter or widen the PIN prefix to see more.
-                  </p>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="mt-3"
-                    onClick={() => router.replace('/admin/providers')}
-                  >
-                    Reset filters
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ) : null}
-            {table.getRowModel().rows.map((row) => (
-              <TableRow
-                key={row.id}
-                className="group relative cursor-pointer odd:bg-card even:bg-secondary/10 hover:bg-accent/40"
+        {/* Phone: one card per provider. The table needs more width than a phone has. */}
+        <ul className="divide-y md:hidden">
+          {query.isPending
+            ? Array.from({ length: 5 }).map((_, index) => (
+                <li key={`card-skeleton-${index}`} className="space-y-2 p-3">
+                  <div className="h-4 w-2/3 animate-pulse rounded bg-secondary" />
+                  <div className="h-3 w-1/3 animate-pulse rounded bg-secondary" />
+                </li>
+              ))
+            : null}
+          {!query.isPending && rows.length === 0 ? (
+            <li className="px-4 py-10 text-center">
+              <p className="text-sm font-medium">No providers match these filters</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Clear a filter or widen the PIN prefix to see more.
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-3"
+                onClick={() => router.replace('/admin/providers')}
               >
-                {row.getVisibleCells().map((cell) => (
-                  <TableCell
-                    key={cell.id}
-                    className={cn(
-                      'px-3 py-2.5',
-                      cell.column.id === 'open' && 'w-6 pr-4 text-right',
-                      // Everything clickable sits above the row-wide link.
-                      ['select', 'legal_name', 'staff'].includes(cell.column.id) && 'relative',
-                    )}
+                Reset filters
+              </Button>
+            </li>
+          ) : null}
+          {table.getRowModel().rows.map((row) => {
+            const data = row.original;
+            return (
+              <li key={row.id} className="flex items-start gap-3 p-3">
+                <input
+                  type="checkbox"
+                  aria-label={`Select ${data.code}`}
+                  checked={row.getIsSelected()}
+                  disabled={!row.getCanSelect()}
+                  className="mt-1 h-4 w-4 shrink-0"
+                  onChange={row.getToggleSelectedHandler()}
+                />
+                <div className="min-w-0 flex-1">
+                  <Link
+                    href={`/admin/providers/${data.id}`}
+                    className="block truncate text-sm font-medium underline-offset-4 hover:underline"
                   >
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                    {data.legalName ?? 'Untitled draft'}
+                  </Link>
+                  <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                    <span className="font-mono">{data.code}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{providerTypeLabels[data.providerType]}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-mono">{data.primaryPinCode ?? 'No PIN'}</span>
+                  </p>
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    <StatusPill status={data.status} />
+                    {data.documentCount === 0 ? <Badge tone="warning">No documents</Badge> : null}
+                    {data.earliestLicenceExpiry ? (
+                      <ExpiryCell value={data.earliestLicenceExpiry} />
+                    ) : null}
+                  </div>
+                  <p className="mt-1.5 text-[11px] text-muted-foreground">
+                    {data.createdByName ? `By ${data.createdByName}` : 'No staff'} · Created{' '}
+                    {formatDate(data.createdAt)}
+                  </p>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+
+        <div className="hidden md:block">
+          <Table>
+            <TableHeader className="sticky top-0 z-10 bg-secondary/70 backdrop-blur">
+              {table.getHeaderGroups().map((headerGroup) => (
+                <TableRow key={headerGroup.id} className="hover:bg-transparent">
+                  {headerGroup.headers.map((header) => {
+                    const field = header.column.id;
+                    const sortable = (adminProviderSortFields as readonly string[]).includes(field);
+                    return (
+                      <TableHead
+                        key={header.id}
+                        className="h-10 whitespace-nowrap px-3 text-[11px] font-semibold"
+                        aria-sort={
+                          sort === field ? (order === 'asc' ? 'ascending' : 'descending') : 'none'
+                        }
+                      >
+                        {sortable ? (
+                          <button
+                            type="button"
+                            className="inline-flex items-center gap-1 hover:text-foreground"
+                            onClick={() => toggleSort(field)}
+                          >
+                            {flexRender(header.column.columnDef.header, header.getContext())}
+                            <span
+                              aria-hidden="true"
+                              className={cn(
+                                'text-[9px]',
+                                sort === field ? 'text-foreground' : 'text-muted-foreground/40',
+                              )}
+                            >
+                              {sort === field ? (order === 'asc' ? '▲' : '▼') : '↕'}
+                            </span>
+                          </button>
+                        ) : (
+                          flexRender(header.column.columnDef.header, header.getContext())
+                        )}
+                      </TableHead>
+                    );
+                  })}
+                </TableRow>
+              ))}
+            </TableHeader>
+            <TableBody>
+              {query.isPending
+                ? Array.from({ length: 8 }).map((_, index) => (
+                    <TableRow key={`skeleton-${index}`} className="hover:bg-transparent">
+                      <TableCell colSpan={columns.length} className="px-3 py-3">
+                        <div className="h-4 animate-pulse rounded bg-secondary" />
+                      </TableCell>
+                    </TableRow>
+                  ))
+                : null}
+              {!query.isPending && rows.length === 0 ? (
+                <TableRow className="hover:bg-transparent">
+                  <TableCell colSpan={columns.length} className="py-16 text-center">
+                    <p className="text-sm font-medium">No providers match these filters</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Clear a filter or widen the PIN prefix to see more.
+                    </p>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="mt-3"
+                      onClick={() => router.replace('/admin/providers')}
+                    >
+                      Reset filters
+                    </Button>
                   </TableCell>
-                ))}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+                </TableRow>
+              ) : null}
+              {table.getRowModel().rows.map((row) => (
+                <TableRow
+                  key={row.id}
+                  className="group relative cursor-pointer odd:bg-card even:bg-secondary/10 hover:bg-accent/40"
+                >
+                  {row.getVisibleCells().map((cell) => (
+                    <TableCell
+                      key={cell.id}
+                      className={cn(
+                        'px-3 py-2.5',
+                        cell.column.id === 'open' && 'w-6 pr-4 text-right',
+                        // Everything clickable sits above the row-wide link.
+                        ['select', 'legal_name', 'staff'].includes(cell.column.id) && 'relative',
+                      )}
+                    >
+                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t bg-secondary/20 px-3 py-2">
           <div className="flex items-center gap-3 text-xs text-muted-foreground">

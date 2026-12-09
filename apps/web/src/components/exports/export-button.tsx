@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import type { ExportJobDto, ExportType } from '@curenear/shared';
 import { api, ApiClientError } from '@/lib/api-client';
@@ -57,17 +56,9 @@ export function ExportButton({
 
   return (
     <div className="flex flex-col items-end gap-1">
-      <div className="flex items-center gap-2">
-        <Button variant="outline" size="sm" disabled={busy} onClick={() => void request()}>
-          {busy ? 'Queueing…' : label}
-        </Button>
-        <Link
-          href="/exports"
-          className="hidden text-xs text-muted-foreground underline-offset-4 hover:underline sm:inline"
-        >
-          Exports
-        </Link>
-      </div>
+      <Button variant="outline" size="sm" disabled={busy} onClick={() => void request()}>
+        {busy ? 'Queueing…' : label}
+      </Button>
       {message ? (
         <p role="status" className="text-xs text-emerald-700">
           {message}

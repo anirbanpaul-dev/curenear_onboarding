@@ -355,8 +355,8 @@ export function StaffDirectory() {
         <CardContent className="space-y-3 p-3">
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
             <Input
-              className="col-span-2 h-10 min-w-0 sm:h-9 sm:flex-1 sm:min-w-48 sm:max-w-[15rem]"
-              placeholder="Search name, mobile, registration or code"
+              className="col-span-2 h-10 min-w-0 sm:col-span-1 sm:h-9 sm:w-80"
+              placeholder="Search name, mobile or code"
               aria-label="Search my providers"
               value={form.q}
               onChange={(event) => setForm({ ...form, q: event.target.value })}
@@ -391,7 +391,7 @@ export function StaffDirectory() {
 
             <div className="relative">
               <Input
-                className="h-10 w-full font-mono sm:h-9 sm:w-28"
+                className="h-10 w-full font-mono sm:h-9 sm:w-36"
                 placeholder="PIN or prefix"
                 aria-label="PIN code filter"
                 value={form.pin}
