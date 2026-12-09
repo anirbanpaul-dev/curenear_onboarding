@@ -33,6 +33,11 @@ function doctorFieldValues(
         if (field.key === 'doc_specialty') {
           values[field.key] = profile?.specialtyName ?? fallback ?? '';
         }
+        if (field.key === 'doc_specialization') {
+          // The list may be absent on a profile saved before it existed.
+          const saved = profile?.specialization ?? fallback;
+          values[field.key] = Array.isArray(saved) ? saved : [];
+        }
         if (field.key === 'doc_qualifications') {
           values[field.key] = profile?.qualifications ?? fallback ?? [];
         }

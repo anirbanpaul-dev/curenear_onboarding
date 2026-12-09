@@ -6,6 +6,7 @@ import {
   insuranceTypes,
   languages,
   medicalSpecialties,
+  medicalSubSpecialties,
   practiceTypes,
   registrationCouncils,
   required,
@@ -103,7 +104,16 @@ export const doctorDefinition: ProviderTypeDefinition = {
         conditionNote: 'Must match a recognised specialty.',
         todo: 'The spec marks this "C" without a condition; the portal treats it as optional on submit.',
       }),
-      qualifications('doc_subspecialty', 'Super-specialty / areas of interest', 'multiselect', {
+      // The broad specialty above is the qualification; this field records the
+      // narrower specializations the doctor practises. Areas of interest are a
+      // separate list below so the two are not mixed up.
+      qualifications('doc_specialization', 'Specializations (sub-specialty)', 'multiselect', {
+        storage: { kind: 'related', table: 'doctor_profiles' },
+        help: 'Narrower specializations practised, for example interventional cardiology.',
+        validation: { options: medicalSubSpecialties },
+      }),
+      qualifications('doc_subspecialty', 'Areas of interest', 'multiselect', {
+        help: 'Clinical interests only. These are not used as the doctor’s specialization.',
         validation: { options: medicalSpecialties },
       }),
       qualifications('doc_specialty_doc', 'Specialty qualification certificate', 'file', {

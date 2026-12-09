@@ -340,6 +340,14 @@ export function createReviewService(
         },
       ];
 
+      // A profile saved before the specialization list existed has no value for
+      // it. Treat a missing or malformed list as empty so the screen still opens.
+      const doctorSpecializations = Array.isArray(doctorProfile?.specialization)
+        ? doctorProfile.specialization.filter(
+            (value): value is string => typeof value === 'string' && value.trim() !== '',
+          )
+        : [];
+
       if (row.providerType === 'doctor' && doctorProfile) {
         sections.push({
           key: 'doctor_identity',
@@ -354,8 +362,13 @@ export function createReviewService(
         sections.push({
           key: 'doctor_qualifications',
           title: 'Doctor qualifications',
-          fields:
-            doctorProfile.qualifications.length === 0
+          fields: [
+            line('Specialty', doctorProfile.specialtyName),
+            line(
+              'Specializations',
+              doctorSpecializations.length > 0 ? doctorSpecializations.join(', ') : null,
+            ),
+            ...(doctorProfile.qualifications.length === 0
               ? [line('Qualifications', '—')]
               : doctorProfile.qualifications.map((entry, index) =>
                   line(
@@ -368,7 +381,8 @@ export function createReviewService(
                         )
                       : String(entry),
                   ),
-                ),
+                )),
+          ],
         });
       }
 

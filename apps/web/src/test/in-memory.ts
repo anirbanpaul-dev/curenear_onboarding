@@ -686,6 +686,20 @@ export function createInMemoryRepositories(): {
             )
             .slice(0, limit);
         },
+        async list({ q, page, pageSize, includeInactive = false }) {
+          const needle = (q ?? '').trim().toLowerCase();
+          const matched = store.master.pincodes.filter(
+            (pin) =>
+              (includeInactive || pin.isActive) &&
+              (needle === '' ||
+                pin.pinCode.startsWith(needle) ||
+                pin.officeName.toLowerCase().startsWith(needle)),
+          );
+          return {
+            rows: matched.slice((page - 1) * pageSize, page * pageSize),
+            total: matched.length,
+          };
+        },
         async findByPin(pinCode) {
           return store.master.pincodes.find((pin) => pin.pinCode === pinCode) ?? null;
         },

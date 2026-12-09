@@ -296,6 +296,15 @@ export const pincodeStatusUpdateSchema = z.object({
   isActive: z.boolean(),
 });
 
+/** Admin directory page: paged listing with an optional PIN or office filter. */
+export const pincodeListQuerySchema = z.object({
+  q: z.string().trim().max(60).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(25),
+  includeInactive: z.enum(['true', 'false']).optional(),
+});
+export type PincodeListQuery = z.infer<typeof pincodeListQuerySchema>;
+
 export const masterListQuerySchema = z.object({
   q: z.string().trim().max(120).optional(),
   providerType: z.enum(providerTypes).optional(),

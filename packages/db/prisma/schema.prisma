@@ -964,6 +964,8 @@ model DoctorProfile {
   systemOfMedicine  String              @map("system_of_medicine")
   specialtyId       String?             @map("specialty_id") @db.Uuid
   specialtyName     String?             @map("specialty_name")
+  /// Narrower specializations chosen in onboarding; separate from interests.
+  specialization    String[]            @default([])
   qualifications    Json                @default("[]")
   photoDocumentId   String?             @map("photo_document_id") @db.Uuid
   status            DoctorProfileStatus @default(invited)

@@ -388,6 +388,9 @@ export function ClinicDoctorsSection({
             council: local.doc_reg_council,
             system_of_medicine: local.doc_system,
             ...(local.doc_specialty ? { specialty: local.doc_specialty } : {}),
+            ...(Array.isArray(local.doc_specialization)
+              ? { specialization: local.doc_specialization }
+              : {}),
             qualifications: Array.isArray(local.doc_qualifications) ? local.doc_qualifications : [],
           }),
       role_at_clinic: local.cd_role,

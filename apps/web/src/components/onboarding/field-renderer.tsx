@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { DocumentUploader } from '@/components/documents/document-uploader';
 import { isFieldRequired, isFieldVisible } from './section-values';
+import { WeekScheduleEditor } from './schedule-editor';
 import type { DocumentDto, DocumentTypeDto, OrganizationDetailDto } from '@/lib/types';
 
 /** Typed values for one form section: strings, numbers, booleans, arrays, objects. */
@@ -28,6 +29,13 @@ export interface FieldRendererProps {
 }
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+/** A repeater of `day`/`start`/`end` rows is a doctor's weekly schedule. */
+function isWeeklySchedule(field: ProviderField): boolean {
+  if (field.type !== 'repeater') return false;
+  const keys = new Set((field.items ?? []).map((item) => item.key));
+  return keys.has('day') && keys.has('start') && keys.has('end');
+}
 
 function textValue(value: FieldValue): string {
   if (value === undefined || value === null) return '';
@@ -811,21 +819,22 @@ export function FieldRenderer({
       );
       break;
     case 'repeater':
-      control =
-        field.key.endsWith('hours') || field.key.endsWith('_hours') ? (
-          <OperatingHoursEditor value={value} onChange={set} disabled={disabled} />
-        ) : (
-          <RepeaterInput
-            field={field}
-            value={value}
-            values={values}
-            onChange={set}
-            providerType={providerType}
-            disabled={disabled}
-            ownerId={ownerId}
-            onLinked={onLinked}
-          />
-        );
+      control = isWeeklySchedule(field) ? (
+        <WeekScheduleEditor value={value} onChange={set} disabled={disabled} />
+      ) : field.key.endsWith('hours') || field.key.endsWith('_hours') ? (
+        <OperatingHoursEditor value={value} onChange={set} disabled={disabled} />
+      ) : (
+        <RepeaterInput
+          field={field}
+          value={value}
+          values={values}
+          onChange={set}
+          providerType={providerType}
+          disabled={disabled}
+          ownerId={ownerId}
+          onLinked={onLinked}
+        />
+      );
       break;
     case 'file':
       control = (

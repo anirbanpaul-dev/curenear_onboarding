@@ -625,6 +625,13 @@ export interface MasterDataRepository {
       limit: number;
       includeInactive?: boolean;
     }): Promise<PincodeRecord[]>;
+    /** Paged directory listing for the admin screen; `q` is optional. */
+    list(input: {
+      q?: string;
+      page: number;
+      pageSize: number;
+      includeInactive?: boolean;
+    }): Promise<{ rows: PincodeRecord[]; total: number }>;
     findByPin(pinCode: string): Promise<PincodeRecord | null>;
     /** Flips `is_active` for the given PIN codes; returns the rows changed. */
     setActive(pinCodes: string[], isActive: boolean): Promise<number>;
@@ -802,6 +809,7 @@ export interface DoctorProfileWriteInput {
   systemOfMedicine: string;
   specialtyId?: string | null;
   specialtyName?: string | null;
+  specialization?: string[];
   qualifications?: Array<Record<string, unknown>>;
   photoDocumentId?: string | null;
   status?: DoctorProfileRecord['status'];

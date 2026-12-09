@@ -1106,6 +1106,14 @@ export function createProviderOnboardingService(deps: ServiceDeps) {
         const specialtyId = specialtyName
           ? await resolveSpecialtyId(repos, specialtyName)
           : (existing?.specialtyId ?? null);
+        // Sub-specializations are a list of labels; an empty save keeps the
+        // previous list so a section save does not wipe it.
+        const specialization = Array.isArray(values.doc_specialization)
+          ? values.doc_specialization
+              .filter((value): value is string => typeof value === 'string')
+              .map((value) => value.trim())
+              .filter(Boolean)
+          : (existing?.specialization ?? []);
         const qualifications = Array.isArray(values.doc_qualifications)
           ? (values.doc_qualifications as Array<Record<string, unknown>>)
           : (existing?.qualifications ?? []);
@@ -1125,6 +1133,7 @@ export function createProviderOnboardingService(deps: ServiceDeps) {
             systemOfMedicine,
             specialtyId,
             specialtyName,
+            specialization,
             qualifications,
             photoDocumentId: photo?.id ?? existing?.photoDocumentId ?? null,
             status: existing?.status ?? 'doctor_confirmed',
@@ -1407,6 +1416,7 @@ export function createProviderOnboardingService(deps: ServiceDeps) {
             systemOfMedicine: input.system_of_medicine,
             specialtyId,
             specialtyName: input.specialty ?? null,
+            specialization: input.specialization ?? [],
             qualifications: input.qualifications ?? [],
             status: 'invited',
           });

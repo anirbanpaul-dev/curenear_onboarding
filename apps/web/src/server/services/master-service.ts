@@ -237,6 +237,19 @@ export function createMasterService(deps: MasterServiceDeps) {
     },
 
     /**
+     * Paged directory for the admin screen. The list is read-only except for the
+     * active flag, so the same permission rule as the bulk update applies.
+     */
+    async listPincodes(
+      actor: Actor,
+      input: { q?: string; page: number; pageSize: number; includeInactive?: boolean },
+    ): Promise<{ rows: PincodeRecord[]; total: number; page: number; pageSize: number }> {
+      if (input.includeInactive) assertMasterManager(actor);
+      const { rows, total } = await master.pincodes.list(input);
+      return { rows, total, page: input.page, pageSize: input.pageSize };
+    },
+
+    /**
      * Bulk enable/disable. Deactivating hides a PIN code from every provider form
      * without touching the providers that already serve it.
      */

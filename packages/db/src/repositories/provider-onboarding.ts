@@ -89,6 +89,7 @@ function mapDoctorProfile(row: PrismaDoctorProfile) {
     systemOfMedicine: row.systemOfMedicine,
     specialtyId: row.specialtyId,
     specialtyName: row.specialtyName ?? row.specialty?.name ?? null,
+    specialization: row.specialization ?? [],
     qualifications: Array.isArray(row.qualifications)
       ? (row.qualifications as Array<Record<string, unknown>>)
       : [],
@@ -814,6 +815,7 @@ export function createProviderOnboardingRepository(db: DbClient): ProviderOnboar
         systemOfMedicine: input.systemOfMedicine,
         specialtyId: input.specialtyId ?? null,
         specialtyName: input.specialtyName ?? null,
+        ...(input.specialization !== undefined ? { specialization: input.specialization } : {}),
         qualifications: (input.qualifications ?? []) as Prisma.InputJsonValue,
         photoDocumentId: input.photoDocumentId ?? null,
         ...(input.status ? { status: input.status } : {}),
