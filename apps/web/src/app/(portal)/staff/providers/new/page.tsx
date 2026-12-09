@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { requireUser } from '@/server/session';
 import { StartProviderForm } from '@/components/onboarding/start-form';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,18 +10,17 @@ export default async function NewStaffProviderPage() {
 
   return (
     <div className="space-y-6">
-      <div>
+      <div className="space-y-4">
         <Link
           href="/staff/providers"
-          className="text-sm text-muted-foreground underline-offset-4 hover:underline"
+          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
         >
-          ← Back to my providers
+          <span aria-hidden="true">←</span> My providers
         </Link>
-        <h1 className="mt-2 text-2xl font-semibold">Onboard a provider</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Pick the provider type and capture the legal name, mobile and primary PIN. Duplicate
-          warnings appear before the draft is created; the rest of the details go in the next step.
-        </p>
+        <PageHeader
+          title="Onboard a provider"
+          description="Pick the provider type and capture the legal name, mobile and primary PIN. Duplicate warnings appear before the draft is created; the rest of the details go in the next step."
+        />
       </div>
       <StartProviderForm />
     </div>

@@ -295,7 +295,7 @@ export function ReviewDetailView({ initial }: { initial: ReviewDetail }) {
         </p>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Card>
           <CardContent className="pt-5">
             <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">

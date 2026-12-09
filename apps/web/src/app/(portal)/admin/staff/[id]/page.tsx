@@ -25,6 +25,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/card';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const dynamic = 'force-dynamic';
 
@@ -63,16 +64,23 @@ export default async function StaffDetailPage({ params }: { params: Promise<{ id
 
   return (
     <div className="space-y-6">
-      <div>
-        <Link href="/admin/staff" className="text-sm text-muted-foreground hover:underline">
-          ← Staff
+      <div className="space-y-4">
+        <Link
+          href="/admin/staff"
+          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <span aria-hidden="true">←</span> Staff
         </Link>
-        <div className="mt-2 flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold">{staff.name}</h1>
-          <Badge tone={statusTone[staff.status]}>{staffStatusLabels[staff.status]}</Badge>
-          {staff.mustChangePassword ? <Badge tone="info">Password change pending</Badge> : null}
-        </div>
-        <p className="mt-1 text-sm text-muted-foreground">{staff.email}</p>
+        <PageHeader
+          title={
+            <span className="flex flex-wrap items-center gap-2">
+              {staff.name}
+              <Badge tone={statusTone[staff.status]}>{staffStatusLabels[staff.status]}</Badge>
+              {staff.mustChangePassword ? <Badge tone="info">Password change pending</Badge> : null}
+            </span>
+          }
+          description={staff.email}
+        />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">

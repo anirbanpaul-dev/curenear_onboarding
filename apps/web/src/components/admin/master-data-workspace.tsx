@@ -229,7 +229,7 @@ function SpecialtyTab({ initial }: { initial: SpecialtyDto[] }) {
 
   return (
     <Card>
-      <CardHeader className="flex-row items-center justify-between">
+      <CardHeader className="gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <CardTitle>Specialties</CardTitle>
           <CardDescription>
@@ -411,7 +411,7 @@ function CouncilTab({ initial, states }: { initial: CouncilDto[]; states: StateD
 
   return (
     <Card>
-      <CardHeader className="flex-row items-center justify-between">
+      <CardHeader className="gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <CardTitle>Councils</CardTitle>
           <CardDescription>
@@ -614,7 +614,7 @@ function CategoryTab({ initial }: { initial: ServiceCategoryDto[] }) {
 
   return (
     <Card>
-      <CardHeader className="flex-row items-center justify-between">
+      <CardHeader className="gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <CardTitle>Service categories</CardTitle>
           <CardDescription>
@@ -830,7 +830,7 @@ function DocumentTab({ initial }: { initial: DocumentTypeDto[] }) {
 
   return (
     <Card>
-      <CardHeader className="flex-row items-center justify-between">
+      <CardHeader className="gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <CardTitle>Document types</CardTitle>
           <CardDescription>

@@ -38,6 +38,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { StatCard } from '@/components/ui/stat-card';
 import { cn } from '@/lib/utils';
 import type { DistrictDto, StateDto } from '@/lib/types';
 
@@ -99,15 +100,7 @@ function number(value: number): string {
 }
 
 function Kpi({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardDescription>{label}</CardDescription>
-        <CardTitle className="text-2xl">{value}</CardTitle>
-        {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
-      </CardHeader>
-    </Card>
-  );
+  return <StatCard label={label} value={value} hint={hint} />;
 }
 
 function Toggle({

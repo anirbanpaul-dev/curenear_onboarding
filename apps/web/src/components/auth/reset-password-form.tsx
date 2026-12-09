@@ -49,7 +49,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
 
   if (!token) {
     return (
-      <div className="space-y-3 rounded-lg border bg-card p-6 shadow-sm">
+      <div className="space-y-3">
         <p className="text-sm">This reset link is missing its token.</p>
         <Link href="/forgot-password" className="text-sm underline underline-offset-4">
           Request a new link
@@ -59,12 +59,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
   }
 
   return (
-    <form
-      onSubmit={onSubmit}
-      method="post"
-      className="space-y-5 rounded-lg border bg-card p-6 shadow-sm"
-      noValidate
-    >
+    <form onSubmit={onSubmit} method="post" className="space-y-5" noValidate>
       {error ? (
         <p
           role="alert"

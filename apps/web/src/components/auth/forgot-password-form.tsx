@@ -36,7 +36,7 @@ export function ForgotPasswordForm() {
 
   if (sent) {
     return (
-      <div className="space-y-4 rounded-lg border bg-card p-6 shadow-sm">
+      <div className="space-y-4">
         <p role="status" className="text-sm">
           {sent}
         </p>
@@ -51,12 +51,7 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <form
-      onSubmit={onSubmit}
-      method="post"
-      className="space-y-5 rounded-lg border bg-card p-6 shadow-sm"
-      noValidate
-    >
+    <form onSubmit={onSubmit} method="post" className="space-y-5" noValidate>
       {error ? (
         <p
           role="alert"

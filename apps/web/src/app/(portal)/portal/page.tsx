@@ -3,6 +3,7 @@ import { AppError } from '@curenear/shared';
 import { requireRole } from '@/server/session';
 import { getServices } from '@/server/services';
 import { OnboardingWizard } from '@/components/onboarding/wizard';
+import { PageHeader } from '@/components/ui/page-header';
 import type { OrganizationDetailDto } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -22,8 +23,8 @@ export default async function ProviderPortalPage() {
   if (!organization) {
     return (
       <div className="space-y-4">
-        <h1 className="text-2xl font-semibold">Your application</h1>
-        <p className="rounded-md border bg-card p-4 text-sm">
+        <PageHeader title="Your application" />
+        <p className="rounded-xl border bg-card p-4 text-sm shadow-sm">
           No application is linked to this account. Contact CureNear support so we can check it.
         </p>
       </div>

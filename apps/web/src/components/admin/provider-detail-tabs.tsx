@@ -178,7 +178,25 @@ export function ProviderDetailTabs({
 
       {group === 'sections' && active ? (
         <div>
-          <div className="flex flex-wrap gap-1 overflow-x-auto border-b px-3 py-2">
+          {/* A phone gets one select, so the record content stays near the top. */}
+          <div className="border-b px-3 py-2 sm:hidden">
+            <label htmlFor="detail-section" className="sr-only">
+              Section
+            </label>
+            <select
+              id="detail-section"
+              className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm"
+              value={active.key}
+              onChange={(event) => setSectionKey(event.target.value)}
+            >
+              {sections.map((section) => (
+                <option key={section.key} value={section.key}>
+                  {section.title}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="hidden flex-wrap gap-1 overflow-x-auto border-b px-3 py-2 sm:flex">
             {sections.map((section) => (
               <button
                 key={section.key}

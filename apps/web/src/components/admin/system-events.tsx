@@ -107,7 +107,7 @@ export function SystemEvents() {
             </label>
             <select
               id="event-status"
-              className="h-9 rounded-md border bg-background px-3 text-sm"
+              className="h-10 w-full rounded-md border bg-background px-3 text-sm sm:h-9 sm:w-auto"
               value={status}
               onChange={(event) => {
                 setPage(1);
@@ -127,7 +127,7 @@ export function SystemEvents() {
             </label>
             <Input
               id="event-type"
-              className="w-64"
+              className="w-full sm:w-64"
               placeholder="provider.approved"
               value={eventType}
               onChange={(event) => {

@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import { getCurrentUser, homePathForRole } from '@/server/session';
 import { LoginForm } from '@/components/auth/login-form';
-import { BrandLogo } from '@/components/brand/brand-logo';
+import { AuthShell } from '@/components/auth/auth-shell';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,22 +12,20 @@ export default async function LoginPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-12 sm:px-6 sm:py-16">
-      <div className="mb-8">
-        <BrandLogo size={36} />
-        <h1 className="mt-4 text-2xl font-semibold">Provider onboarding portal</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Sign in to continue your provider application, or to manage onboarding as CureNear staff.
-        </p>
-      </div>
+    <AuthShell
+      title="Provider onboarding portal"
+      description="Sign in to continue your provider application, or to manage onboarding as CureNear staff."
+      footer={
+        <>
+          Staff accounts are created by an administrator. A service provider can{' '}
+          <a href="/register" className="underline underline-offset-4">
+            register here
+          </a>
+          .
+        </>
+      }
+    >
       <LoginForm />
-      <p className="mt-6 text-xs text-muted-foreground">
-        Staff accounts are created by an administrator. A service provider can{' '}
-        <a href="/register" className="underline underline-offset-4">
-          register here
-        </a>
-        .
-      </p>
-    </main>
+    </AuthShell>
   );
 }

@@ -109,7 +109,7 @@ export function WebhookEndpoints() {
             </label>
             <Input
               id="webhook-url"
-              className="w-80"
+              className="w-full sm:w-80"
               placeholder="https://hooks.example.com/curenear"
               value={url}
               onChange={(event) => setUrl(event.target.value)}
@@ -121,7 +121,7 @@ export function WebhookEndpoints() {
             </label>
             <Input
               id="webhook-types"
-              className="w-72"
+              className="w-full sm:w-72"
               placeholder="provider.approved, document.expired"
               value={eventTypes}
               onChange={(event) => setEventTypes(event.target.value)}

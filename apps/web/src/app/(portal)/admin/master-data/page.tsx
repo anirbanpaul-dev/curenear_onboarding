@@ -1,6 +1,7 @@
 import { requirePermission } from '@/server/session';
 import { getServices } from '@/server/services';
 import { MasterDataWorkspace } from '@/components/admin/master-data-workspace';
+import { PageHeader } from '@/components/ui/page-header';
 import type {
   CouncilDto,
   DocumentTypeDto,
@@ -76,13 +77,10 @@ export default async function MasterDataPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Master data</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          The reference lists every form reads. Retiring a row keeps existing providers intact while
-          hiding it from new selections; every change is written to the audit trail.
-        </p>
-      </div>
+      <PageHeader
+        title="Master data"
+        description="The reference lists every form reads. Retiring a row keeps existing providers intact while hiding it from new selections; every change is written to the audit trail."
+      />
 
       <MasterDataWorkspace
         initialSpecialties={specialtyRows}

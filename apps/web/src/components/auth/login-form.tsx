@@ -46,12 +46,7 @@ export function LoginForm() {
   });
 
   return (
-    <form
-      method="post"
-      onSubmit={onSubmit}
-      className="space-y-5 rounded-lg border bg-card p-6 shadow-sm"
-      noValidate
-    >
+    <form method="post" onSubmit={onSubmit} className="space-y-5" noValidate>
       {formError ? (
         <p
           role="alert"
