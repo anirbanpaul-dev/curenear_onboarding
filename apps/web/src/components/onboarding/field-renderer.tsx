@@ -454,6 +454,25 @@ function RepeaterInput({
   );
 }
 
+/**
+ * Master document codes are kebab-case (`profile-logo`) while registry keys are
+ * snake_case (`profile_logo`), so the two are compared with separators removed.
+ */
+function normalizedDocumentCode(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+/** The master document type that belongs to a registry file field, if any. */
+function documentTypeForField(
+  types: DocumentTypeDto[],
+  field: ProviderField,
+): DocumentTypeDto | null {
+  const keys = [field.key, field.storage.kind === 'related' ? field.storage.role : null]
+    .filter((value): value is string => Boolean(value))
+    .map(normalizedDocumentCode);
+  return types.find((type) => keys.includes(normalizedDocumentCode(type.code))) ?? null;
+}
+
 function FileField({
   field,
   providerType,
@@ -466,6 +485,7 @@ function FileField({
   onLinked?: () => void | Promise<void>;
 }) {
   const [types, setTypes] = useState<DocumentTypeDto[]>([]);
+  const [matchedType, setMatchedType] = useState<DocumentTypeDto | null>(null);
   const [typeId, setTypeId] = useState('');
   const [uploaded, setUploaded] = useState<string | null>(null);
   const [linkError, setLinkError] = useState<string | null>(null);
@@ -504,9 +524,10 @@ function FileField({
       .get<DocumentTypeDto[]>(`/api/v1/master/document-types?providerType=${providerType}`)
       .then((response) => {
         setTypes(response.data);
-        const match =
-          response.data.find((type) => type.code === field.key) ?? response.data[0] ?? null;
-        setTypeId((current) => current || (match?.id ?? ''));
+        const matched = documentTypeForField(response.data, field);
+        setMatchedType(matched);
+        const initial = matched ?? response.data[0] ?? null;
+        setTypeId((current) => current || (initial?.id ?? ''));
       })
       .catch(() => undefined);
   }, [field.key, providerType]);
@@ -515,7 +536,7 @@ function FileField({
     return <p className="text-sm text-muted-foreground">Save the draft before uploading files.</p>;
   }
 
-  const documentType = types.find((type) => type.id === typeId);
+  const documentType = types.find((type) => type.id === typeId) ?? matchedType ?? types[0] ?? null;
   const requirement: DocumentRequirement = {
     key: field.key,
     label: field.label,

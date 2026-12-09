@@ -490,4 +490,18 @@ export const documentTypeSeeds: DocumentTypeSeed[] = [
     requiresExpiry: false,
     expiryReminderDays: [],
   },
+  {
+    code: 'profile-logo',
+    name: 'Profile logo',
+    providerTypes: allProviderTypes,
+    requiresExpiry: false,
+    expiryReminderDays: [],
+  },
+  {
+    code: 'profile-photos',
+    name: 'Profile photographs',
+    providerTypes: allProviderTypes,
+    requiresExpiry: false,
+    expiryReminderDays: [],
+  },
 ];
