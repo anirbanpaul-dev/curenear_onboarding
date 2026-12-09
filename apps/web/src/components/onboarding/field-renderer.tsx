@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, type ReactNode } from 'react';
-import { indianStates } from '@curenear/shared';
+import { experienceYearsFor, indianStates } from '@curenear/shared';
 import type { DocumentRequirement, ProviderField, ProviderType } from '@curenear/shared';
 import { api } from '@/lib/api-client';
 import { Input, Select } from '@/components/ui/input';
@@ -591,6 +591,24 @@ export function FieldRenderer({
   onLinked,
 }: FieldRendererProps) {
   if (!isFieldVisible(field, values, providerType)) return null;
+
+  // A derived value is shown, never edited: the years come from the saved
+  // qualification rows, so the field keeps itself up to date.
+  if (field.computed === 'experience_years') {
+    const years = experienceYearsFor(values.doc_qualifications);
+    const id = `field-${field.key}`;
+    return (
+      <div className={compact ? 'space-y-1' : 'space-y-1.5'}>
+        <Label htmlFor={id}>{field.label}</Label>
+        <p id={id} className="text-sm font-medium" data-testid="computed-experience">
+          {years === null
+            ? 'Shown once the MBBS degree year is saved'
+            : `${years} year${years === 1 ? '' : 's'}`}
+        </p>
+        {field.help ? <p className="text-xs text-muted-foreground">{field.help}</p> : null}
+      </div>
+    );
+  }
 
   const required = isFieldRequired(field, values);
   const id = `field-${field.key}`;

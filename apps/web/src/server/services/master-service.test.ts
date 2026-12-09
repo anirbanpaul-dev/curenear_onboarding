@@ -31,6 +31,7 @@ function setup(): { service: ReturnType<typeof createMasterService>; store: InMe
   let counter = 0;
   const service = createMasterService({
     repositories,
+    unitOfWork: { transaction: (work) => work(repositories) },
     now: () => NOW,
     newId: () => {
       counter += 1;

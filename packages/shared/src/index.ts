@@ -20,6 +20,7 @@ export * from './provider-data';
 export * from './provider-lifecycle';
 export * from './provider-onboarding';
 export * from './provider-completeness';
+export * from './doctor-experience';
 export * from './test-blocklist';
 export * from './test-catalogue';
 export * from './admin-directory';

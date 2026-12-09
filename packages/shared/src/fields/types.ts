@@ -116,6 +116,8 @@ export interface ProviderField {
   adminOnly?: boolean;
   /** Value written when the provider record is created (registry-owned defaults). */
   defaultValue?: unknown;
+  /** Read-only value derived from other answers; the form never stores it. */
+  computed?: 'experience_years';
   /** Sub-fields; only for `repeater` and `address`. */
   items?: readonly ProviderSubField[];
   /** Set when the spec is ambiguous; mirrored in docs/open-questions.md. */

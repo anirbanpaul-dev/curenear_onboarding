@@ -111,7 +111,11 @@ export const doctorDefinition: ProviderTypeDefinition = {
         storage: { kind: 'related', table: 'provider_documents', role: 'specialty' },
         conditionNote: 'Required when a specialty qualification is claimed.',
       }),
+      // Derived, never entered: counted from the MBBS completion year so it
+      // stays correct without anyone updating it each year.
       qualifications('doc_experience_years', 'Years of experience', 'number', {
+        computed: 'experience_years',
+        help: 'Calculated from the MBBS degree year and updated automatically.',
         validation: { min: 0, max: 80, integer: true },
       }),
       qualifications('doc_languages', 'Languages', 'multiselect', {
