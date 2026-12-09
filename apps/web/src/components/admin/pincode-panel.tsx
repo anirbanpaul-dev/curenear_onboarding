@@ -23,13 +23,21 @@ import type { PincodeDto, PincodeImportSummaryDto, PincodeStatsDto } from '@/lib
 
 /**
  * PIN code tab: browser upload of the India Post CSV (same importer as
- * scripts/import-pincodes.ts) plus a read-only search over what was imported.
+ * scripts/import-pincodes.ts), a search over what was imported, and bulk
+ * enable/disable for PIN codes the service does not cover yet.
  */
 export function PincodePanel({ stats: initialStats }: { stats: PincodeStatsDto }) {
   const [stats, setStats] = useState(initialStats);
   const [query, setQuery] = useState('');
+  const [showInactive, setShowInactive] = useState(false);
   const [rows, setRows] = useState<PincodeDto[]>([]);
   const [state, setState] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
+  const [reloadKey, setReloadKey] = useState(0);
+
+  const [selected, setSelected] = useState<string[]>([]);
+  const [updating, setUpdating] = useState(false);
+  const [actionMessage, setActionMessage] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const [file, setFile] = useState<File | null>(null);
   const [dryRun, setDryRun] = useState(false);
@@ -62,10 +70,37 @@ export function PincodePanel({ stats: initialStats }: { stats: PincodeStatsDto }
     }
   }
 
+  async function updateStatus(isActive: boolean): Promise<void> {
+    if (selected.length === 0) return;
+    setUpdating(true);
+    setActionError(null);
+    setActionMessage(null);
+    try {
+      const result = await api.patch<{ changed: number }>('/api/v1/admin/master/pincodes', {
+        pinCodes: selected,
+        isActive,
+      });
+      setActionMessage(
+        `${result.data.changed} PIN code${result.data.changed === 1 ? '' : 's'} marked ${
+          isActive ? 'active' : 'inactive'
+        }.`,
+      );
+      setSelected([]);
+      setReloadKey((key) => key + 1);
+    } catch (error) {
+      setActionError(
+        error instanceof ApiClientError ? error.message : 'The update could not be completed.',
+      );
+    } finally {
+      setUpdating(false);
+    }
+  }
+
   useEffect(() => {
     const needle = query.trim();
     if (needle.length < 2) {
       setRows([]);
+      setSelected([]);
       setState('idle');
       return;
     }
@@ -74,11 +109,14 @@ export function PincodePanel({ stats: initialStats }: { stats: PincodeStatsDto }
     setState('loading');
     const timer = setTimeout(async () => {
       try {
+        const params = new URLSearchParams({ q: needle });
+        if (showInactive) params.set('includeInactive', 'true');
         const result = await api.get<PincodeDto[]>(
-          `/api/v1/master/pincodes/search?q=${encodeURIComponent(needle)}`,
+          `/api/v1/master/pincodes/search?${params.toString()}`,
         );
         if (cancelled) return;
         setRows(result.data);
+        setSelected([]);
         setState('done');
       } catch {
         if (!cancelled) setState('error');
@@ -89,7 +127,19 @@ export function PincodePanel({ stats: initialStats }: { stats: PincodeStatsDto }
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [query]);
+  }, [query, showInactive, reloadKey]);
+
+  function toggleAll(): void {
+    setSelected(selected.length === rows.length ? [] : rows.map((row) => row.pinCode));
+  }
+
+  function toggleOne(pinCode: string): void {
+    setSelected((current) =>
+      current.includes(pinCode)
+        ? current.filter((entry) => entry !== pinCode)
+        : [...current, pinCode],
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -234,19 +284,77 @@ export function PincodePanel({ stats: initialStats }: { stats: PincodeStatsDto }
 
       <Card>
         <CardHeader>
-          <CardTitle>Search</CardTitle>
-          <CardDescription>Prefix search on the PIN code or the office name.</CardDescription>
+          <CardTitle>Status</CardTitle>
+          <CardDescription>
+            A PIN code the service does not cover yet can be marked inactive in bulk. Inactive PIN
+            codes disappear from every provider form; providers that already serve them keep
+            working.
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
-          <div className="max-w-sm">
-            <Label htmlFor="pincode-search">PIN or office</Label>
-            <Input
-              id="pincode-search"
-              placeholder="7000"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
+          <div className="flex flex-wrap items-end gap-4">
+            <div className="w-full max-w-sm">
+              <Label htmlFor="pincode-search">PIN or office</Label>
+              <Input
+                id="pincode-search"
+                placeholder="7000"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </div>
+            <label className="flex items-center gap-2 pb-2 text-sm">
+              <input
+                type="checkbox"
+                checked={showInactive}
+                onChange={(event) => setShowInactive(event.target.checked)}
+              />
+              Show inactive
+            </label>
           </div>
+
+          {selected.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2 rounded-md border bg-secondary/40 px-3 py-2 text-sm">
+              <span>{selected.length} selected</span>
+              <Button
+                size="sm"
+                onClick={() => void updateStatus(false)}
+                disabled={updating}
+                data-testid="pincodes-deactivate"
+              >
+                Mark inactive
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void updateStatus(true)}
+                disabled={updating}
+                data-testid="pincodes-activate"
+              >
+                Mark active
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setSelected([])} disabled={updating}>
+                Clear
+              </Button>
+            </div>
+          ) : null}
+
+          {actionMessage ? (
+            <p
+              role="status"
+              className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-950"
+            >
+              {actionMessage}
+            </p>
+          ) : null}
+          {actionError ? (
+            <p
+              role="alert"
+              className="rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+            >
+              {actionError}
+            </p>
+          ) : null}
+
           {state === 'loading' ? <p className="text-sm text-muted-foreground">Searching…</p> : null}
           {state === 'error' ? (
             <p className="text-sm text-destructive">Could not search the directory.</p>
@@ -255,26 +363,44 @@ export function PincodePanel({ stats: initialStats }: { stats: PincodeStatsDto }
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead className="w-10">
+                    <input
+                      type="checkbox"
+                      aria-label="Select all rows"
+                      checked={rows.length > 0 && selected.length === rows.length}
+                      onChange={toggleAll}
+                    />
+                  </TableHead>
                   <TableHead>PIN</TableHead>
                   <TableHead>Office</TableHead>
                   <TableHead>District</TableHead>
                   <TableHead>State</TableHead>
+                  <TableHead>Status</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {rows.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={4} className="py-6 text-center text-muted-foreground">
+                    <TableCell colSpan={6} className="py-6 text-center text-muted-foreground">
                       No PIN codes match that search.
                     </TableCell>
                   </TableRow>
                 ) : null}
                 {rows.map((row) => (
                   <TableRow key={row.pinCode}>
+                    <TableCell>
+                      <input
+                        type="checkbox"
+                        aria-label={`Select ${row.pinCode}`}
+                        checked={selected.includes(row.pinCode)}
+                        onChange={() => toggleOne(row.pinCode)}
+                      />
+                    </TableCell>
                     <TableCell className="font-mono text-xs">{row.pinCode}</TableCell>
                     <TableCell>{row.officeName}</TableCell>
                     <TableCell>{row.districtName ?? '—'}</TableCell>
                     <TableCell>{row.stateName ?? '—'}</TableCell>
+                    <TableCell>{row.isActive ? 'Active' : 'Inactive'}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

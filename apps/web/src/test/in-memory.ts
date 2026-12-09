@@ -676,18 +676,27 @@ export function createInMemoryRepositories(): {
       },
 
       pincodes: {
-        async search({ q, limit }) {
+        async search({ q, limit, includeInactive = false }) {
           const needle = q.trim().toLowerCase();
           return store.master.pincodes
             .filter(
               (pin) =>
-                pin.isActive &&
+                (includeInactive || pin.isActive) &&
                 (pin.pinCode.startsWith(needle) || pin.officeName.toLowerCase().startsWith(needle)),
             )
             .slice(0, limit);
         },
         async findByPin(pinCode) {
           return store.master.pincodes.find((pin) => pin.pinCode === pinCode) ?? null;
+        },
+        async setActive(pinCodes, isActive) {
+          let changed = 0;
+          for (const pin of store.master.pincodes) {
+            if (!pinCodes.includes(pin.pinCode) || pin.isActive === isActive) continue;
+            pin.isActive = isActive;
+            changed += 1;
+          }
+          return changed;
         },
         async stats() {
           return {

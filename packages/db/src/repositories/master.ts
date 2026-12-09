@@ -208,12 +208,12 @@ export function createMasterDataRepository(db: DbClient): MasterDataRepository {
     },
 
     pincodes: {
-      async search({ q, limit }) {
+      async search({ q, limit, includeInactive = false }) {
         const needle = q.trim();
         // Digits search the PIN itself; anything else searches office names.
         const pinPrefix = /^\d{1,6}$/.test(needle);
         const where: Prisma.PinCodeWhereInput = {
-          isActive: true,
+          ...(includeInactive ? {} : { isActive: true }),
           ...(pinPrefix
             ? {
                 OR: [
@@ -239,6 +239,15 @@ export function createMasterDataRepository(db: DbClient): MasterDataRepository {
           include: pincodeInclude,
         });
         return row ? mapPincode(row) : null;
+      },
+
+      async setActive(pinCodes, isActive) {
+        if (pinCodes.length === 0) return 0;
+        const result = await db.pinCode.updateMany({
+          where: { pinCode: { in: pinCodes } },
+          data: { isActive },
+        });
+        return result.count;
       },
 
       async stats() {

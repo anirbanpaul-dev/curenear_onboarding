@@ -615,9 +615,18 @@ export interface MasterDataRepository {
     list(stateId?: string): Promise<DistrictRecord[]>;
   };
   pincodes: {
-    /** Prefix match on the PIN and on the office name. */
-    search(input: { q: string; limit: number }): Promise<PincodeRecord[]>;
+    /**
+     * Prefix match on the PIN and on the office name. Inactive rows are hidden
+     * from provider forms and only returned when the admin directory asks for them.
+     */
+    search(input: {
+      q: string;
+      limit: number;
+      includeInactive?: boolean;
+    }): Promise<PincodeRecord[]>;
     findByPin(pinCode: string): Promise<PincodeRecord | null>;
+    /** Flips `is_active` for the given PIN codes; returns the rows changed. */
+    setActive(pinCodes: string[], isActive: boolean): Promise<number>;
     stats(): Promise<PincodeImportStats>;
   };
   specialties: {

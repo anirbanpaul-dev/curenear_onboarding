@@ -260,9 +260,20 @@ const masterNameSchema = z.string().trim().min(2, 'Enter a name').max(160);
 
 export const pincodeSearchQuerySchema = z.object({
   q: z.string().trim().min(2, 'Type at least two characters').max(60),
+  /** Admin directory view: inactive rows are hidden from provider forms. */
+  includeInactive: z.enum(['true', 'false']).optional(),
 });
 
 export const pincodeParamSchema = z.object({ pin: pinCodeSchema });
+
+/** Bulk enable/disable of directory rows (PIN codes a provider may pick). */
+export const pincodeStatusUpdateSchema = z.object({
+  pinCodes: z
+    .array(pinCodeSchema)
+    .min(1, 'Select at least one PIN code')
+    .max(500, 'Update at most 500 PIN codes at a time'),
+  isActive: z.boolean(),
+});
 
 export const masterListQuerySchema = z.object({
   q: z.string().trim().max(120).optional(),
