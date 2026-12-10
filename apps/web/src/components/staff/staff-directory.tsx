@@ -115,7 +115,7 @@ function MultiFilterMenu<T extends string>({
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         className={cn(
-          'inline-flex h-10 w-full items-center justify-between gap-1.5 rounded-md border bg-card px-3 text-sm transition-colors hover:bg-accent/60 sm:w-auto sm:justify-start',
+          'inline-flex h-10 w-full items-center justify-between gap-1.5 rounded-md border bg-card px-3 text-sm transition-colors hover:bg-accent/60 sm:w-32 sm:justify-start',
           selected.length > 0 && 'border-primary/40 bg-primary/5',
         )}
       >
@@ -355,7 +355,7 @@ export function StaffDirectory() {
         <CardContent className="space-y-3 p-3">
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
             <Input
-              className="col-span-2 h-10 min-w-0 sm:col-span-1 sm:w-80"
+              className="col-span-2 h-10 min-w-0 sm:col-span-1 sm:min-w-40 sm:flex-1"
               placeholder="Search name, mobile or code"
               aria-label="Search my providers"
               value={form.q}

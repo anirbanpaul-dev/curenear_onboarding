@@ -252,7 +252,7 @@ function MultiFilterMenu<T extends string>({
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         className={cn(
-          'inline-flex h-10 w-full items-center justify-between gap-1.5 rounded-md border bg-card px-3 text-sm transition-colors hover:bg-accent/60 sm:w-auto sm:justify-start',
+          'inline-flex h-10 w-full items-center justify-between gap-1.5 rounded-md border bg-card px-3 text-sm transition-colors hover:bg-accent/60 sm:w-32 sm:justify-start',
           selected.length > 0 && 'border-primary/40 bg-primary/5',
         )}
       >
@@ -810,15 +810,15 @@ function DirectoryInner() {
 
       <Card className="shadow-sm">
         <CardContent className="space-y-3 p-3">
-          {/* One-line filter toolbar */}
+          {/* One row: the search fills the space, then the menus, then the tools. */}
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-            <div className="relative col-span-2 min-w-0 sm:col-span-1 sm:w-80">
+            <div className="relative col-span-2 min-w-0 sm:col-span-1 sm:min-w-40 sm:flex-1">
               <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
                 <SearchIcon />
               </span>
               <Input
                 id="directory-search"
-                className="h-10 pl-9"
+                className="h-10 w-full pl-9"
                 placeholder="Search name, mobile or code"
                 value={form.q}
                 aria-label="Search providers"
@@ -901,8 +901,8 @@ function DirectoryInner() {
               Apply
             </Button>
 
-            {/* Tools get their own row, so the filter row never wraps oddly. */}
-            <div className="order-first col-span-2 flex items-center justify-end gap-1.5 sm:w-full">
+            {/* The tools close the row, pushed to the right edge. */}
+            <div className="col-span-2 flex items-center justify-end gap-1.5 sm:col-auto sm:ml-auto">
               <details className="relative">
                 <summary className="flex h-10 cursor-pointer list-none items-center gap-1 rounded-md border bg-card px-2.5 text-xs hover:bg-accent/60">
                   Views
