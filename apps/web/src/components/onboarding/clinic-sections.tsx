@@ -387,6 +387,9 @@ export function ClinicDoctorsSection({
             full_name: local.doc_full_name,
             mobile: local.cd_mobile,
             ...(local.cd_email ? { email: local.cd_email } : {}),
+            ...(typeof local.doc_date_of_birth === 'string' && local.doc_date_of_birth
+              ? { date_of_birth: local.doc_date_of_birth }
+              : {}),
             registration_no: local.doc_reg_no,
             council: local.doc_reg_council,
             system_of_medicine: local.doc_system,

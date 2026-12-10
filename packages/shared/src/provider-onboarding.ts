@@ -402,6 +402,12 @@ export const clinicDoctorCreateSchema = z
     full_name: optionalTrimmed(160),
     mobile: mobileSchema.optional(),
     email: z.string().trim().email('Enter a valid email address').max(200).optional(),
+    /** Internal only; the clinic keeps it on the doctor profile. */
+    date_of_birth: z
+      .string()
+      .trim()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date of birth must be YYYY-MM-DD')
+      .optional(),
     registration_no: optionalTrimmed(60),
     council: optionalTrimmed(120),
     system_of_medicine: optionalTrimmed(60),

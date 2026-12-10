@@ -23,8 +23,9 @@ function doctorFieldValues(
         const fallback = provider.organization.typeData[field.key];
         if (field.key === 'doc_full_name') values[field.key] = profile?.fullName ?? fallback ?? '';
         if (field.key === 'doc_date_of_birth') {
-          // A date input needs YYYY-MM-DD, not the full ISO timestamp.
-          const saved = profile?.dateOfBirth ?? fallback;
+          // A date input needs YYYY-MM-DD, not the full ISO timestamp. Once the
+          // profile exists its value wins, so a cleared date stays cleared.
+          const saved = profile ? profile.dateOfBirth : fallback;
           values[field.key] = typeof saved === 'string' ? saved.slice(0, 10) : '';
         }
         if (field.key === 'doc_reg_no') {
@@ -92,6 +93,11 @@ function DoctorSection({
     for (const field of fields) {
       if (field.type === 'file') continue;
       const value = local[field.key];
+      // An empty date of birth is sent as null so the saved one is cleared.
+      if (field.key === 'doc_date_of_birth') {
+        data[field.key] = typeof value === 'string' && value ? value : null;
+        continue;
+      }
       if (value === undefined || value === '') continue;
       data[field.key] = value;
     }

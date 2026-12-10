@@ -325,6 +325,29 @@ export function createProviderOnboardingService(deps: ServiceDeps) {
     );
   }
 
+  /**
+   * Reads a date of birth from a form value. `undefined` means the caller did
+   * not send the field, so the saved value stays; `null` means the doctor
+   * cleared it. A date in the future is refused.
+   */
+  function parseDateOfBirth(value: unknown): Date | null | undefined {
+    if (value === undefined) return undefined;
+    if (value === null || value === '') return null;
+    if (typeof value !== 'string') {
+      throw new AppError('VALIDATION_ERROR', 'Enter a valid date of birth');
+    }
+    const date = new Date(`${value.trim().slice(0, 10)}T00:00:00Z`);
+    if (Number.isNaN(date.getTime())) {
+      throw new AppError('VALIDATION_ERROR', 'Enter a valid date of birth');
+    }
+    const today = new Date();
+    const startOfToday = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
+    if (date.getTime() > startOfToday) {
+      throw new AppError('VALIDATION_ERROR', 'Date of birth must be in the past');
+    }
+    return date;
+  }
+
   async function resolveSpecialtyId(repos: Repositories, name: string): Promise<string | null> {
     const specialties = await repos.master.specialties.list({ includeInactive: true });
     const needle = name.trim().toLowerCase();
@@ -1100,16 +1123,11 @@ export function createProviderOnboardingService(deps: ServiceDeps) {
             'Doctor name, registration and system are required',
           );
         }
-        // A date input sends "YYYY-MM-DD"; store it as a plain date so the
-        // timezone never moves the doctor's birthday by a day.
-        const dateOfBirthValue = organizationName('doc_date_of_birth');
-        const parsedDateOfBirth = dateOfBirthValue
-          ? new Date(`${dateOfBirthValue.slice(0, 10)}T00:00:00Z`)
-          : null;
+        // Read the raw value, not the validated one: the section validator drops
+        // an empty date, and an empty date means "clear it", not "keep it".
+        const parsedDateOfBirth = parseDateOfBirth(input.data.doc_date_of_birth);
         const dateOfBirth =
-          parsedDateOfBirth && !Number.isNaN(parsedDateOfBirth.getTime())
-            ? parsedDateOfBirth
-            : (existing?.dateOfBirth ?? null);
+          parsedDateOfBirth === undefined ? (existing?.dateOfBirth ?? null) : parsedDateOfBirth;
         const councilName = organizationName('doc_reg_council') ?? existing?.councilName ?? null;
         const specialtyName = organizationName('doc_specialty') ?? existing?.specialtyName ?? null;
         const councilId = councilName ? await resolveCouncilId(repos, councilName) : null;
@@ -1421,6 +1439,7 @@ export function createProviderOnboardingService(deps: ServiceDeps) {
             fullName: input.full_name,
             mobile: input.mobile,
             email: input.email ?? null,
+            dateOfBirth: parseDateOfBirth(input.date_of_birth) ?? null,
             registrationNo: input.registration_no,
             councilId,
             councilName: input.council ?? null,
