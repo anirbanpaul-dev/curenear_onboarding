@@ -252,7 +252,7 @@ function MultiFilterMenu<T extends string>({
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         className={cn(
-          'inline-flex h-10 w-full items-center justify-between gap-1.5 rounded-md border bg-card px-3 text-sm transition-colors hover:bg-accent/60 sm:w-32 sm:justify-start',
+          'inline-flex h-10 w-full items-center justify-between gap-1.5 rounded-md border bg-card px-3 text-sm transition-colors hover:bg-accent/60 sm:w-[7.5rem] sm:justify-start',
           selected.length > 0 && 'border-primary/40 bg-primary/5',
         )}
       >
@@ -809,17 +809,17 @@ function DirectoryInner() {
       ) : null}
 
       <Card className="shadow-sm">
-        <CardContent className="space-y-3 p-3">
+        <CardContent className="space-y-3 p-3 sm:p-5">
           {/* One row: the search fills the space, then the menus, then the tools. */}
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-            <div className="relative col-span-2 min-w-0 sm:col-span-1 sm:min-w-40 sm:flex-1">
+            <div className="relative col-span-2 min-w-0 sm:col-span-1 sm:min-w-56 sm:flex-1">
               <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
                 <SearchIcon />
               </span>
               <Input
                 id="directory-search"
                 className="h-10 w-full pl-9"
-                placeholder="Search name, mobile or code"
+                placeholder="Search providers"
                 value={form.q}
                 aria-label="Search providers"
                 onChange={(event) => setForm({ ...form, q: event.target.value })}
@@ -904,9 +904,31 @@ function DirectoryInner() {
             {/* The tools close the row, pushed to the right edge. */}
             <div className="col-span-2 flex items-center justify-end gap-1.5 sm:col-auto sm:ml-auto">
               <details className="relative">
-                <summary className="flex h-10 cursor-pointer list-none items-center gap-1 rounded-md border bg-card px-2.5 text-xs hover:bg-accent/60">
-                  Views
-                  <svg viewBox="0 0 16 16" fill="none" className="h-3 w-3 text-muted-foreground">
+                {/* The label only shows on a wide screen, so the tools fit on one row. */}
+                <summary
+                  aria-label="Saved views"
+                  title="Saved views"
+                  className="flex h-10 w-10 cursor-pointer list-none items-center justify-center gap-1 rounded-md border bg-card text-xs hover:bg-accent/60 2xl:w-auto 2xl:px-2.5"
+                >
+                  <svg
+                    viewBox="0 0 20 20"
+                    fill="none"
+                    className="h-4 w-4 2xl:hidden"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M4 5.5h12M4 10h12M4 14.5h7"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  <span className="hidden 2xl:inline">Views</span>
+                  <svg
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    className="hidden h-3 w-3 text-muted-foreground 2xl:block"
+                  >
                     <path
                       d="m4 6 4 4 4-4"
                       stroke="currentColor"

@@ -126,7 +126,7 @@ export function ReviewQueue() {
   return (
     <div className="space-y-4">
       <Card className="shadow-sm">
-        <CardContent className="space-y-3 p-3">
+        <CardContent className="space-y-3 p-3 sm:p-5">
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
             <select
               aria-label="Provider type"
