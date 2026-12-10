@@ -58,7 +58,9 @@ describe('field registry', () => {
   });
 
   it('does not collect prohibited identifiers', () => {
-    const forbidden = ['aadhaar', 'pan', 'gstin', 'date_of_birth', 'dob', 'gender', 'bank_acc_no'];
+    // Date of birth was removed from this list in December 2026: the client
+    // asked doctors to record it. The rest still must not be collected.
+    const forbidden = ['aadhaar', 'pan', 'gstin', 'gender', 'bank_acc_no'];
     for (const type of providerTypes) {
       for (const key of allFieldsFor(type).map((field) => field.key)) {
         const collectsForbidden = forbidden.some((token) =>

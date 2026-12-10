@@ -952,3 +952,23 @@ set never has to fit in a web request or in memory.
   escaping, a 600-row streamed export, the row cap, a staff non-provider request and TTL cleanup;
   `apps/web/tests/integration/exports.test.ts` covers 202 queueing, the audit row, 409 for a second
   job, 403/422 for staff, admin exports and per-requester history.
+
+## 2026-12-10 — Specializations and the doctor's date of birth
+
+### D9. Specializations are master data
+The doctor form used a fixed map of specializations per specialty, so master data could not show
+or change them. They now live in `specializations` (linked to a `specialties` row) with their own
+read and admin routes, and the Specialties tab in master data opens an editor per specialty.
+`subSpecialtiesBySpecialty` stays only as the seed source and as the fallback the form uses when
+the list cannot be loaded. A specialization code is unique inside its specialty, because names
+such as "sports medicine" belong to two specialties. The form finds the group of the specialty the
+doctor picked by matching names after flattening case and punctuation, so "oncology" still finds
+"Medical Oncology".
+
+### D10. Doctors may record a date of birth
+The field spec (section 1 and Appendix A row 7) said not to collect date of birth. The client
+asked for it on 2026-12-10, so `doc_date_of_birth` is a new optional field on the doctor profile,
+stored as a `DATE`. It is used to confirm the doctor is an adult and is not part of the public
+profile. `provider-data.test.ts` no longer lists `date_of_birth` or `dob` as prohibited; Aadhaar,
+PAN, GSTIN, gender and bank details are still prohibited. Nothing else collects a date of birth:
+clinics, care providers and diagnostic centres are unchanged.

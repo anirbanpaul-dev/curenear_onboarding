@@ -825,6 +825,7 @@ export interface DoctorProfileWriteInput {
   fullName: string;
   mobile?: string | null;
   email?: string | null;
+  dateOfBirth?: Date | null;
   registrationNo: string;
   councilId?: string | null;
   councilName?: string | null;

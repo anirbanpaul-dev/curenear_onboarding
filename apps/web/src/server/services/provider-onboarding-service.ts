@@ -1100,6 +1100,16 @@ export function createProviderOnboardingService(deps: ServiceDeps) {
             'Doctor name, registration and system are required',
           );
         }
+        // A date input sends "YYYY-MM-DD"; store it as a plain date so the
+        // timezone never moves the doctor's birthday by a day.
+        const dateOfBirthValue = organizationName('doc_date_of_birth');
+        const parsedDateOfBirth = dateOfBirthValue
+          ? new Date(`${dateOfBirthValue.slice(0, 10)}T00:00:00Z`)
+          : null;
+        const dateOfBirth =
+          parsedDateOfBirth && !Number.isNaN(parsedDateOfBirth.getTime())
+            ? parsedDateOfBirth
+            : (existing?.dateOfBirth ?? null);
         const councilName = organizationName('doc_reg_council') ?? existing?.councilName ?? null;
         const specialtyName = organizationName('doc_specialty') ?? existing?.specialtyName ?? null;
         const councilId = councilName ? await resolveCouncilId(repos, councilName) : null;
@@ -1127,6 +1137,7 @@ export function createProviderOnboardingService(deps: ServiceDeps) {
             fullName,
             mobile: existing?.mobile ?? organization.mobile,
             email: existing?.email ?? organization.email,
+            dateOfBirth,
             registrationNo,
             councilId,
             councilName,

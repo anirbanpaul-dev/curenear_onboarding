@@ -977,6 +977,8 @@ model DoctorProfile {
   /// Invite contact captured when a clinic adds the doctor (Section 6.5).
   mobile            String?
   email             String?
+  /// Doctor's date of birth. Optional; used to confirm the doctor is an adult.
+  dateOfBirth       DateTime?           @map("date_of_birth") @db.Date
   registrationNo    String              @map("registration_no")
   councilId         String?             @map("council_id") @db.Uuid
   /// The council as the registry captured it, even when master data has no match.

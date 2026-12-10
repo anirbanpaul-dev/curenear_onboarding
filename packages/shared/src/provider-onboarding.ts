@@ -121,6 +121,8 @@ export interface DoctorProfileRecord {
   fullName: string;
   mobile: string | null;
   email: string | null;
+  /** Optional; profiles saved before the field existed have null. */
+  dateOfBirth: Date | null;
   registrationNo: string;
   councilId: string | null;
   councilName: string | null;

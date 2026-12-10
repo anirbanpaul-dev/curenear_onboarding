@@ -362,6 +362,8 @@ export interface DoctorProfileDto {
   fullName: string;
   mobile: string | null;
   email: string | null;
+  /** ISO date string, or null when the doctor has not given it. */
+  dateOfBirth: string | null;
   registrationNo: string;
   councilId: string | null;
   councilName: string | null;

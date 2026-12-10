@@ -22,6 +22,11 @@ function doctorFieldValues(
       if (field.storage.table === 'doctor_profiles') {
         const fallback = provider.organization.typeData[field.key];
         if (field.key === 'doc_full_name') values[field.key] = profile?.fullName ?? fallback ?? '';
+        if (field.key === 'doc_date_of_birth') {
+          // A date input needs YYYY-MM-DD, not the full ISO timestamp.
+          const saved = profile?.dateOfBirth ?? fallback;
+          values[field.key] = typeof saved === 'string' ? saved.slice(0, 10) : '';
+        }
         if (field.key === 'doc_reg_no') {
           values[field.key] = profile?.registrationNo ?? fallback ?? '';
         }

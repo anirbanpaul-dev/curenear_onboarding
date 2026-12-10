@@ -45,6 +45,13 @@ export const doctorDefinition: ProviderTypeDefinition = {
         storage: { kind: 'related', table: 'doctor_profiles' },
         validation: { maxLength: 160 },
       }),
+      // The client asked for this in December 2026, so the earlier "no date of
+      // birth" rule no longer applies to doctors. It stays optional and is not
+      // published with the profile.
+      identity('doc_date_of_birth', 'Date of birth', 'date', {
+        storage: { kind: 'related', table: 'doctor_profiles' },
+        help: 'Used to confirm the doctor is 18 or older. It is not shown on the public profile.',
+      }),
       identity('doc_photo', 'Photograph', 'file', {
         storage: { kind: 'related', table: 'provider_documents', role: 'doctor_photo' },
         help: 'Published only with the doctor’s consent.',
