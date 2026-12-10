@@ -46,6 +46,8 @@ export {
   stateSeeds,
   councilSeeds,
   specialtySeeds,
+  specializationSeeds,
+  specializationCode,
   serviceCategorySeeds,
   facilityTypeSeeds,
   licenceTypeSeeds,

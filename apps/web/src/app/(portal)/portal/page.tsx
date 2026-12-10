@@ -3,6 +3,7 @@ import { AppError } from '@curenear/shared';
 import { requireRole } from '@/server/session';
 import { getServices } from '@/server/services';
 import { OnboardingWizard } from '@/components/onboarding/wizard';
+import { SpecializationOptionsProvider } from '@/components/onboarding/specialization-options';
 import { PageHeader } from '@/components/ui/page-header';
 import type { OrganizationDetailDto } from '@/lib/types';
 
@@ -43,6 +44,12 @@ export default async function ProviderPortalPage() {
   const serialized = JSON.parse(JSON.stringify(detail)) as OrganizationDetailDto;
 
   return (
-    <OnboardingWizard initial={serialized} backHref="/portal" backLabel="Back to my application" />
+    <SpecializationOptionsProvider>
+      <OnboardingWizard
+        initial={serialized}
+        backHref="/portal"
+        backLabel="Back to my application"
+      />
+    </SpecializationOptionsProvider>
   );
 }

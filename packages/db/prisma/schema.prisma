@@ -427,10 +427,30 @@ model Specialty {
   createdAt        DateTime @default(now()) @map("created_at")
   updatedAt        DateTime @updatedAt @map("updated_at")
 
-  doctorProfiles DoctorProfile[]
+  doctorProfiles  DoctorProfile[]
+  specializations Specialization[]
 
   @@index([systemOfMedicine])
   @@map("specialties")
+}
+
+/// Narrower specializations offered under one specialty. The doctor form lists
+/// only the rows of the chosen specialty, so a cardiologist never sees
+/// orthodontics. Administrators edit this list in master data.
+model Specialization {
+  id          String   @id @default(uuid()) @db.Uuid
+  specialtyId String   @map("specialty_id") @db.Uuid
+  code        String
+  name        String
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  specialty Specialty @relation(fields: [specialtyId], references: [id], onDelete: Cascade)
+
+  @@unique([specialtyId, code])
+  @@index([specialtyId])
+  @@map("specializations")
 }
 
 model LicenceType {

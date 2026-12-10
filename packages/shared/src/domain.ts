@@ -174,6 +174,18 @@ export interface SpecialtyRecord {
   updatedAt: Date;
 }
 
+export interface SpecializationRecord {
+  id: string;
+  specialtyId: string;
+  /** Name of the parent specialty; the doctor form groups by this. */
+  specialtyName: string;
+  code: string;
+  name: string;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 export interface LicenceTypeRecord {
   id: string;
   code: string;

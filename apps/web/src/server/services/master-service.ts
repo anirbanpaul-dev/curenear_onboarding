@@ -13,6 +13,9 @@ import {
   type PincodeImportStats,
   type PincodeRecord,
   type ServiceCategoryRecord,
+  type SpecializationCreateInput,
+  type SpecializationRecord,
+  type SpecializationUpdateInput,
   type SpecialtyRecord,
   type StateRecord,
   type UpdateCouncilInput,
@@ -20,7 +23,7 @@ import {
   type UpdateServiceCategoryInput,
   type UpdateSpecialtyInput,
 } from '@curenear/shared';
-import { PincodeCsvError, type ImportPincodesResult } from '@curenear/db';
+import { PincodeCsvError, specializationCode, type ImportPincodesResult } from '@curenear/db';
 import type { RequestContext, ServiceDeps } from './service-deps';
 
 /**
@@ -186,6 +189,105 @@ export function createMasterService(deps: MasterServiceDeps) {
     update: master.specialties.update,
     setActive: master.specialties.update,
   });
+
+  /**
+   * Specializations hang off a specialty, so their code is only unique inside
+   * that specialty: "sports medicine" exists under orthopaedics and under
+   * physiotherapy. That is why this list does not use `crudFor`.
+   */
+  async function assertSpecializationCodeFree(
+    code: string,
+    specialtyId: string,
+    excludeId?: string,
+  ): Promise<void> {
+    const existing = await master.specializations.findByCode(code, specialtyId);
+    if (existing && existing.id !== excludeId) {
+      throw new AppError('CONFLICT', `The code "${code}" is already used in this specialty`);
+    }
+  }
+
+  const specializations = {
+    list(filters?: MasterListFilters): Promise<SpecializationRecord[]> {
+      return master.specializations.list(filters);
+    },
+
+    async create(
+      actor: Actor,
+      input: SpecializationCreateInput,
+      ctx: RequestContext,
+    ): Promise<SpecializationRecord> {
+      assertMasterManager(actor);
+      const specialty = await master.specialties.findById(input.specialtyId);
+      if (!specialty) throw new AppError('NOT_FOUND', 'That specialty no longer exists');
+
+      const code = input.code ?? specializationCode(input.name);
+      if (!code)
+        throw new AppError('VALIDATION_ERROR', 'Give the specialization a name with letters');
+      await assertSpecializationCodeFree(code, input.specialtyId);
+
+      const record = await master.specializations.create({ id: newId(), ...input, code });
+      await audit({
+        actor,
+        action: 'master_data.created',
+        entityId: record.id,
+        kind: 'specialization',
+        changedFieldKeys: Object.keys(input),
+        ctx,
+      });
+      return record;
+    },
+
+    async update(
+      actor: Actor,
+      id: string,
+      patch: Omit<SpecializationUpdateInput, 'id'>,
+      ctx: RequestContext,
+    ): Promise<SpecializationRecord> {
+      assertMasterManager(actor);
+      const current = await master.specializations.findById(id);
+      if (!current) throw new AppError('NOT_FOUND', 'That record no longer exists');
+
+      if (patch.specialtyId !== undefined) {
+        const specialty = await master.specialties.findById(patch.specialtyId);
+        if (!specialty) throw new AppError('NOT_FOUND', 'That specialty no longer exists');
+      }
+      const code = patch.code ?? current.code;
+      const specialtyId = patch.specialtyId ?? current.specialtyId;
+      if (patch.code !== undefined || patch.specialtyId !== undefined) {
+        await assertSpecializationCodeFree(code, specialtyId, id);
+      }
+
+      const updated = await master.specializations.update({ id, ...patch });
+      if (!updated) throw new AppError('NOT_FOUND', 'That record no longer exists');
+      await audit({
+        actor,
+        action: 'master_data.updated',
+        entityId: id,
+        kind: 'specialization',
+        changedFieldKeys: Object.keys(patch),
+        ctx,
+      });
+      return updated;
+    },
+
+    async deactivate(actor: Actor, id: string, ctx: RequestContext): Promise<SpecializationRecord> {
+      assertMasterManager(actor);
+      const current = await master.specializations.findById(id);
+      if (!current) throw new AppError('NOT_FOUND', 'That record no longer exists');
+
+      const updated = await master.specializations.update({ id, isActive: false });
+      if (!updated) throw new AppError('NOT_FOUND', 'That record no longer exists');
+      await audit({
+        actor,
+        action: 'master_data.deleted',
+        entityId: id,
+        kind: 'specialization',
+        changedFieldKeys: ['isActive'],
+        ctx,
+      });
+      return updated;
+    },
+  };
 
   const councils = crudFor<CouncilRecord, CreateCouncilInput, UpdateCouncilInput>({
     kind: 'council',
@@ -355,6 +457,10 @@ export function createMasterService(deps: MasterServiceDeps) {
       return specialties.list(filters);
     },
 
+    listSpecializations(filters?: MasterListFilters): Promise<SpecializationRecord[]> {
+      return specializations.list(filters);
+    },
+
     listCouncils(filters?: MasterListFilters): Promise<CouncilRecord[]> {
       return councils.list(filters);
     },
@@ -371,6 +477,10 @@ export function createMasterService(deps: MasterServiceDeps) {
     createSpecialty: specialties.create,
     updateSpecialty: specialties.update,
     deactivateSpecialty: specialties.deactivate,
+
+    createSpecialization: specializations.create,
+    updateSpecialization: specializations.update,
+    deactivateSpecialization: specializations.deactivate,
 
     createCouncil: councils.create,
     updateCouncil: councils.update,

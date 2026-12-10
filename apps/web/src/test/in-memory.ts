@@ -10,6 +10,7 @@ import type {
   PincodeRecord,
   ServiceCategoryRecord,
   SpecialtyRecord,
+  SpecializationRecord,
   StateRecord,
   OutboxEventRecord,
   ProviderPin,
@@ -61,6 +62,7 @@ export interface InMemoryStore {
     districts: DistrictRecord[];
     pincodes: PincodeRecord[];
     specialties: SpecialtyRecord[];
+    specializations: SpecializationRecord[];
     councils: CouncilRecord[];
     serviceCategories: ServiceCategoryRecord[];
     documentTypes: DocumentTypeRecord[];
@@ -94,6 +96,7 @@ export function createInMemoryRepositories(): {
       districts: [],
       pincodes: [],
       specialties: [],
+      specializations: [],
       councils: [],
       serviceCategories: [],
       documentTypes: [],
@@ -766,6 +769,62 @@ export function createInMemoryRepositories(): {
             ...(input.isActive === undefined ? {} : { isActive: input.isActive }),
             updatedAt: new Date(),
           });
+          return row;
+        },
+      },
+
+      specializations: {
+        async list(filters = {}) {
+          const search = filters.search?.trim().toLowerCase();
+          return store.master.specializations
+            .filter((row) => filters.includeInactive || row.isActive)
+            .filter((row) => !filters.specialtyId || row.specialtyId === filters.specialtyId)
+            .filter(
+              (row) =>
+                !search ||
+                row.code.toLowerCase().includes(search) ||
+                row.name.toLowerCase().includes(search),
+            )
+            .sort((a, b) => a.name.localeCompare(b.name));
+        },
+        async findById(id) {
+          return store.master.specializations.find((row) => row.id === id) ?? null;
+        },
+        async findByCode(code, specialtyId) {
+          return (
+            store.master.specializations.find(
+              (row) => row.code === code && row.specialtyId === specialtyId,
+            ) ?? null
+          );
+        },
+        async create(input) {
+          const now = new Date();
+          const parent = store.master.specialties.find((row) => row.id === input.specialtyId);
+          const row: SpecializationRecord = {
+            id: input.id,
+            specialtyId: input.specialtyId,
+            specialtyName: parent?.name ?? '',
+            code: input.code ?? input.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+            name: input.name,
+            isActive: true,
+            createdAt: now,
+            updatedAt: now,
+          };
+          store.master.specializations.push(row);
+          return row;
+        },
+        async update(input) {
+          const row = store.master.specializations.find((entry) => entry.id === input.id);
+          if (!row) return null;
+          Object.assign(row, {
+            ...(input.specialtyId === undefined ? {} : { specialtyId: input.specialtyId }),
+            ...(input.code === undefined ? {} : { code: input.code }),
+            ...(input.name === undefined ? {} : { name: input.name }),
+            ...(input.isActive === undefined ? {} : { isActive: input.isActive }),
+            updatedAt: new Date(),
+          });
+          const parent = store.master.specialties.find((entry) => entry.id === row.specialtyId);
+          row.specialtyName = parent?.name ?? row.specialtyName;
           return row;
         },
       },

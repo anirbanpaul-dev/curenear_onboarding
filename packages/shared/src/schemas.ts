@@ -337,6 +337,35 @@ export const updateSpecialtySchema = z
   .strict()
   .refine((value) => Object.keys(value).length > 0, 'Change at least one field');
 
+export const specializationListQuerySchema = z.object({
+  q: z.string().trim().max(120).optional(),
+  specialtyId: z.string().uuid().optional(),
+  includeInactive: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((value) => value === 'true'),
+});
+
+export type SpecializationListQuery = z.infer<typeof specializationListQuerySchema>;
+
+export const createSpecializationSchema = z
+  .object({
+    specialtyId: z.string().uuid(),
+    code: masterCodeSchema.optional(),
+    name: masterNameSchema,
+  })
+  .strict();
+
+export const updateSpecializationSchema = z
+  .object({
+    specialtyId: z.string().uuid().optional(),
+    code: masterCodeSchema.optional(),
+    name: masterNameSchema.optional(),
+    isActive: z.boolean().optional(),
+  })
+  .strict()
+  .refine((value) => Object.keys(value).length > 0, 'Change at least one field');
+
 export const createCouncilSchema = z
   .object({
     code: masterCodeSchema,

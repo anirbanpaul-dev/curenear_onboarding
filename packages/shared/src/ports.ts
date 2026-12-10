@@ -60,6 +60,7 @@ import type {
   PincodeRecord,
   ServiceCategoryRecord,
   SpecialtyRecord,
+  SpecializationRecord,
   StaffMemberRecord,
   StateRecord,
   ProviderPin,
@@ -557,6 +558,8 @@ export interface MasterListFilters {
   search?: string;
   providerType?: ProviderType;
   stateId?: string;
+  /** Specializations only: narrow the list to one specialty. */
+  specialtyId?: string;
   /** Admin screens show retired rows too; the public lists do not. */
   includeInactive?: boolean;
 }
@@ -568,6 +571,18 @@ export interface SpecialtyCreateInput {
 }
 
 export interface SpecialtyUpdateInput extends Partial<SpecialtyCreateInput> {
+  id: string;
+  isActive?: boolean;
+}
+
+export interface SpecializationCreateInput {
+  specialtyId: string;
+  /** Made from the name when the caller leaves it out. */
+  code?: string;
+  name: string;
+}
+
+export interface SpecializationUpdateInput extends Partial<SpecializationCreateInput> {
   id: string;
   isActive?: boolean;
 }
@@ -643,6 +658,13 @@ export interface MasterDataRepository {
     findByCode(code: string): Promise<SpecialtyRecord | null>;
     create(input: SpecialtyCreateInput & { id: string }): Promise<SpecialtyRecord>;
     update(input: SpecialtyUpdateInput): Promise<SpecialtyRecord | null>;
+  };
+  specializations: {
+    list(filters?: MasterListFilters): Promise<SpecializationRecord[]>;
+    findById(id: string): Promise<SpecializationRecord | null>;
+    findByCode(code: string, specialtyId: string): Promise<SpecializationRecord | null>;
+    create(input: SpecializationCreateInput & { id: string }): Promise<SpecializationRecord>;
+    update(input: SpecializationUpdateInput): Promise<SpecializationRecord | null>;
   };
   councils: {
     list(filters?: MasterListFilters): Promise<CouncilRecord[]>;

@@ -6,6 +6,8 @@ import {
   facilityTypeSeeds,
   licenceTypeSeeds,
   serviceCategorySeeds,
+  specializationCode,
+  specializationSeeds,
   specialtySeeds,
   stateSeeds,
 } from './reference-data';
@@ -14,6 +16,7 @@ export interface ReferenceSeedCounts {
   states: number;
   councils: number;
   specialties: number;
+  specializations: number;
   serviceCategories: number;
   facilityTypes: number;
   licenceTypes: number;
@@ -54,15 +57,31 @@ export async function seedReferenceData(prisma: PrismaClient): Promise<Reference
     });
   }
 
+  const specialtyIdByCode = new Map<string, string>();
   for (const specialty of specialtySeeds) {
-    await prisma.specialty.upsert({
+    const row = await prisma.specialty.upsert({
       where: { code: specialty.code },
       update: {
         name: specialty.name,
         systemOfMedicine: specialty.systemOfMedicine,
       },
       create: { id: randomUUID(), ...specialty },
+      select: { id: true },
     });
+    specialtyIdByCode.set(specialty.code, row.id);
+  }
+
+  for (const group of specializationSeeds) {
+    const specialtyId = specialtyIdByCode.get(group.specialtyCode);
+    if (!specialtyId) continue;
+    for (const name of group.names) {
+      const code = specializationCode(name);
+      await prisma.specialization.upsert({
+        where: { specialtyId_code: { specialtyId, code } },
+        update: { name },
+        create: { id: randomUUID(), specialtyId, code, name },
+      });
+    }
   }
 
   for (const category of serviceCategorySeeds) {
@@ -109,6 +128,7 @@ export async function seedReferenceData(prisma: PrismaClient): Promise<Reference
     states: stateSeeds.length,
     councils: councilSeeds.length,
     specialties: specialtySeeds.length,
+    specializations: specializationSeeds.reduce((total, group) => total + group.names.length, 0),
     serviceCategories: serviceCategorySeeds.length,
     facilityTypes: facilityTypeSeeds.length,
     licenceTypes: licenceTypeSeeds.length,

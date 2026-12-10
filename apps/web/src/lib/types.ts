@@ -170,6 +170,15 @@ export interface SpecialtyDto {
   isActive: boolean;
 }
 
+export interface SpecializationDto {
+  id: string;
+  specialtyId: string;
+  specialtyName: string;
+  code: string;
+  name: string;
+  isActive: boolean;
+}
+
 export interface CouncilDto {
   id: string;
   code: string;

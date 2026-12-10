@@ -164,6 +164,94 @@ export const specialtySeeds: SpecialtySeed[] = [
   { code: 'physiotherapy-general', name: 'Physiotherapy', systemOfMedicine: 'physiotherapy' },
 ];
 
+/** Stable code for one specialization name inside its specialty. */
+export function specializationCode(name: string): string {
+  return name
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 50);
+}
+
+export interface SpecializationSeed {
+  /** Code of the specialty the rows belong to. */
+  specialtyCode: string;
+  /** Names the doctor form offers. They match the old fixed lists exactly. */
+  names: string[];
+}
+
+/**
+ * Baseline specializations per specialty. Codes are made from the name inside
+ * the specialty, so the same name may appear under two specialties.
+ */
+export const specializationSeeds: SpecializationSeed[] = [
+  {
+    specialtyCode: 'general-medicine',
+    names: [
+      'general medicine',
+      'family medicine',
+      'geriatrics',
+      'diabetology',
+      'rheumatology',
+      'clinical immunology',
+    ],
+  },
+  {
+    specialtyCode: 'general-surgery',
+    names: [
+      'general surgery',
+      'laparoscopic surgery',
+      'gastrointestinal surgery',
+      'neurosurgery',
+      'plastic surgery',
+      'paediatric surgery',
+      'oncosurgery',
+      'vascular surgery',
+    ],
+  },
+  {
+    specialtyCode: 'paediatrics',
+    names: ['paediatrics', 'neonatology', 'paediatric cardiology', 'paediatric neurology'],
+  },
+  {
+    specialtyCode: 'obstetrics-gynaecology',
+    names: ['obstetrics and gynaecology', 'infertility', 'foetal medicine'],
+  },
+  {
+    specialtyCode: 'orthopaedics',
+    names: ['orthopaedics', 'joint replacement', 'spine surgery', 'sports medicine'],
+  },
+  { specialtyCode: 'dermatology', names: ['dermatology', 'cosmetology'] },
+  {
+    specialtyCode: 'cardiology',
+    names: ['cardiology', 'interventional cardiology', 'electrophysiology (EP)'],
+  },
+  { specialtyCode: 'neurology', names: ['neurology'] },
+  { specialtyCode: 'psychiatry', names: ['psychiatry', 'child and adolescent psychiatry'] },
+  { specialtyCode: 'ent', names: ['ENT'] },
+  { specialtyCode: 'ophthalmology', names: ['ophthalmology'] },
+  { specialtyCode: 'pulmonology', names: ['pulmonology'] },
+  { specialtyCode: 'gastroenterology', names: ['gastroenterology', 'hepatology'] },
+  { specialtyCode: 'endocrinology', names: ['endocrinology', 'diabetology'] },
+  { specialtyCode: 'nephrology', names: ['nephrology'] },
+  {
+    specialtyCode: 'medical-oncology',
+    names: ['medical oncology', 'radiation oncology', 'surgical oncology', 'haematology'],
+  },
+  { specialtyCode: 'urology', names: ['urology'] },
+  { specialtyCode: 'general-dentistry', names: ['dentistry', 'orthodontics', 'endodontics'] },
+  {
+    specialtyCode: 'physiotherapy-general',
+    names: [
+      'physiotherapy',
+      'physical medicine and rehabilitation',
+      'pain management',
+      'sports medicine',
+    ],
+  },
+];
+
 export interface ServiceCategorySeed {
   code: string;
   name: string;

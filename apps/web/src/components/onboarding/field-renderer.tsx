@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, type ReactNode } from 'react';
-import { experienceYearsFor, indianStates, subSpecialtiesFor } from '@curenear/shared';
+import { experienceYearsFor, indianStates } from '@curenear/shared';
 import type { DocumentRequirement, ProviderField, ProviderType } from '@curenear/shared';
 import { api } from '@/lib/api-client';
 import { Input, Select } from '@/components/ui/input';
@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { DocumentUploader } from '@/components/documents/document-uploader';
 import { isFieldRequired, isFieldVisible } from './section-values';
 import { WeekScheduleEditor } from './schedule-editor';
+import { useSpecializationsFor } from './specialization-options';
 import type { DocumentDto, DocumentTypeDto, OrganizationDetailDto } from '@/lib/types';
 
 /** Typed values for one form section: strings, numbers, booleans, arrays, objects. */
@@ -642,6 +643,13 @@ export function FieldRenderer({
   compact = false,
   onLinked,
 }: FieldRendererProps) {
+  // Specializations are master data; the hook falls back to the fixed list when
+  // the form runs without the provider or the request fails.
+  const optionSourceKey = field.validation?.optionSource;
+  const masterSpecializations = useSpecializationsFor(
+    optionSourceKey ? textValue(values[optionSourceKey]) : null,
+  );
+
   if (!isFieldVisible(field, values, providerType)) return null;
 
   // A derived value is shown, never edited: the years come from the saved
@@ -702,8 +710,8 @@ export function FieldRenderer({
       const selected = Array.isArray(value) ? value.map(String) : [];
       // A field with `optionSource` lists only the group that the answer in that
       // field belongs to. Values saved earlier stay visible so they can be removed.
-      const source = field.validation?.optionSource;
-      const pool = source ? subSpecialtiesFor(textValue(values[source])) : options;
+      const source = optionSourceKey;
+      const pool = source ? masterSpecializations : options;
       const shown =
         pool.length > 0
           ? [...pool, ...selected.filter((entry) => !pool.includes(entry))]

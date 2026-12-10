@@ -32,6 +32,7 @@ import type {
   DocumentTypeDto,
   PincodeStatsDto,
   ServiceCategoryDto,
+  SpecializationDto,
   SpecialtyDto,
   StateDto,
 } from '@/lib/types';
@@ -177,11 +178,53 @@ function ActionButtons({
 
 // --- Specialties -----------------------------------------------------------
 
-function SpecialtyTab({ initial }: { initial: SpecialtyDto[] }) {
+function SpecialtyTab({
+  initial,
+  initialSpecializations,
+}: {
+  initial: SpecialtyDto[];
+  initialSpecializations: SpecializationDto[];
+}) {
   const collection = useCollection(initial);
+  const specs = useCollection(initialSpecializations);
   const [editing, setEditing] = useState<SpecialtyDto | null>(null);
   const [creating, setCreating] = useState(false);
+  const [managing, setManaging] = useState<SpecialtyDto | null>(null);
+  const [specName, setSpecName] = useState('');
   const [form, setForm] = useState({ code: '', name: '', systemOfMedicine: 'allopathy' });
+
+  const specsFor = (specialtyId: string): SpecializationDto[] =>
+    specs.rows
+      .filter((row) => row.specialtyId === specialtyId)
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+  async function addSpecialization(): Promise<void> {
+    if (!managing || !specName.trim()) return;
+    const specialtyId = managing.id;
+    const name = specName.trim();
+    await specs.run(async () => {
+      const result = await api.post<SpecializationDto>('/api/v1/admin/master/specializations', {
+        specialtyId,
+        name,
+      });
+      specs.upsert(result.data);
+      setSpecName('');
+    }, 'Specialization added.');
+  }
+
+  async function toggleSpecialization(row: SpecializationDto): Promise<void> {
+    await specs.run(
+      async () => {
+        const result = row.isActive
+          ? await api.delete<SpecializationDto>(`/api/v1/admin/master/specializations/${row.id}`)
+          : await api.patch<SpecializationDto>(`/api/v1/admin/master/specializations/${row.id}`, {
+              isActive: true,
+            });
+        specs.upsert(result.data);
+      },
+      row.isActive ? 'Specialization retired.' : 'Specialization restored.',
+    );
+  }
 
   function openCreate(): void {
     setForm({ code: '', name: '', systemOfMedicine: 'allopathy' });
@@ -233,7 +276,8 @@ function SpecialtyTab({ initial }: { initial: SpecialtyDto[] }) {
         <div>
           <CardTitle>Specialties</CardTitle>
           <CardDescription>
-            {collection.rows.length} rows, grouped by system of medicine.
+            {collection.rows.length} rows, grouped by system of medicine. The form lists a
+            specialty&apos;s specializations under it.
           </CardDescription>
         </div>
         <Button onClick={openCreate} data-testid="add-specialty">
@@ -249,6 +293,7 @@ function SpecialtyTab({ initial }: { initial: SpecialtyDto[] }) {
               <TableHead>Name</TableHead>
               <TableHead>System</TableHead>
               <TableHead>Status</TableHead>
+              <TableHead>Specializations</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -264,6 +309,19 @@ function SpecialtyTab({ initial }: { initial: SpecialtyDto[] }) {
                 </TableCell>
                 <TableCell>
                   <StatusBadge active={row.isActive} />
+                </TableCell>
+                <TableCell>
+                  <button
+                    type="button"
+                    className="text-xs font-medium text-primary underline-offset-4 hover:underline"
+                    onClick={() => {
+                      setSpecName('');
+                      specs.setToast(null);
+                      setManaging(row);
+                    }}
+                  >
+                    {specsFor(row.id).filter((entry) => entry.isActive).length} active
+                  </button>
                 </TableCell>
                 <TableCell>
                   <ActionButtons
@@ -350,6 +408,69 @@ function SpecialtyTab({ initial }: { initial: SpecialtyDto[] }) {
               </Button>
             </div>
           </form>
+        </Modal>
+      ) : null}
+
+      {managing ? (
+        <Modal
+          title={`Specializations under ${managing.name}`}
+          description="The doctor form offers these names once this specialty is picked. Retiring one hides it from new selections; saved profiles keep theirs."
+          onClose={() => setManaging(null)}
+        >
+          <div className="space-y-4">
+            <ToastLine toast={specs.toast} />
+            {specsFor(managing.id).length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                No specializations yet. Add the first one below.
+              </p>
+            ) : (
+              <ul className="divide-y rounded-md border">
+                {specsFor(managing.id).map((row) => (
+                  <li key={row.id} className="flex items-center justify-between gap-2 px-3 py-2">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm">{row.name}</p>
+                      <p className="font-mono text-[11px] text-muted-foreground">{row.code}</p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <StatusBadge active={row.isActive} />
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={specs.busy}
+                        onClick={() => void toggleSpecialization(row)}
+                      >
+                        {row.isActive ? 'Retire' : 'Restore'}
+                      </Button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <form
+              className="flex items-end gap-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void addSpecialization();
+              }}
+            >
+              <div className="flex-1">
+                <Label htmlFor="specialization-name" required>
+                  Add a specialization
+                </Label>
+                <Input
+                  id="specialization-name"
+                  className="mt-1"
+                  placeholder="e.g. interventional cardiology"
+                  value={specName}
+                  onChange={(event) => setSpecName(event.target.value)}
+                />
+              </div>
+              <Button type="submit" disabled={specs.busy || specName.trim().length < 2}>
+                Add
+              </Button>
+            </form>
+          </div>
         </Modal>
       ) : null}
     </Card>
@@ -994,6 +1115,7 @@ function DocumentTab({ initial }: { initial: DocumentTypeDto[] }) {
 
 export interface MasterDataWorkspaceProps {
   initialSpecialties: SpecialtyDto[];
+  initialSpecializations: SpecializationDto[];
   initialCouncils: CouncilDto[];
   initialServiceCategories: ServiceCategoryDto[];
   initialDocumentTypes: DocumentTypeDto[];
@@ -1033,7 +1155,12 @@ export function MasterDataWorkspace(props: MasterDataWorkspaceProps) {
         ))}
       </div>
 
-      {tab === 'specialties' ? <SpecialtyTab initial={props.initialSpecialties} /> : null}
+      {tab === 'specialties' ? (
+        <SpecialtyTab
+          initial={props.initialSpecialties}
+          initialSpecializations={props.initialSpecializations}
+        />
+      ) : null}
       {tab === 'councils' ? (
         <CouncilTab initial={props.initialCouncils} states={props.states} />
       ) : null}

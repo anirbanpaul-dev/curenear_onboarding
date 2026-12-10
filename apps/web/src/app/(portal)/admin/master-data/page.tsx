@@ -7,6 +7,7 @@ import type {
   DocumentTypeDto,
   PincodeStatsDto,
   ServiceCategoryDto,
+  SpecializationDto,
   SpecialtyDto,
   StateDto,
 } from '@/lib/types';
@@ -17,9 +18,10 @@ export default async function MasterDataPage() {
   await requirePermission('master.manage');
   const master = getServices().master;
 
-  const [specialties, councils, serviceCategories, documentTypes, states, stats] =
+  const [specialties, specializations, councils, serviceCategories, documentTypes, states, stats] =
     await Promise.all([
       master.listSpecialties({ includeInactive: true }),
+      master.listSpecializations({ includeInactive: true }),
       master.listCouncils({ includeInactive: true }),
       master.listServiceCategories({ includeInactive: true }),
       master.listDocumentTypes({ includeInactive: true }),
@@ -32,6 +34,15 @@ export default async function MasterDataPage() {
     code: row.code,
     name: row.name,
     systemOfMedicine: row.systemOfMedicine,
+    isActive: row.isActive,
+  }));
+
+  const specializationRows: SpecializationDto[] = specializations.map((row) => ({
+    id: row.id,
+    specialtyId: row.specialtyId,
+    specialtyName: row.specialtyName,
+    code: row.code,
+    name: row.name,
     isActive: row.isActive,
   }));
 
@@ -84,6 +95,7 @@ export default async function MasterDataPage() {
 
       <MasterDataWorkspace
         initialSpecialties={specialtyRows}
+        initialSpecializations={specializationRows}
         initialCouncils={councilRows}
         initialServiceCategories={categoryRows}
         initialDocumentTypes={documentRows}

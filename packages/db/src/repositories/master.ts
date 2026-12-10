@@ -8,9 +8,11 @@ import type {
   MasterDataRepository,
   PincodeRecord,
   ServiceCategoryRecord,
+  SpecializationRecord,
   SpecialtyRecord,
   StateRecord,
 } from '@curenear/shared';
+import { specializationCode } from '../reference-data';
 import type { DbClient } from '../client';
 
 const pincodeInclude = {
@@ -57,6 +59,7 @@ type ListFilters = {
   search?: string;
   providerType?: string;
   stateId?: string;
+  specialtyId?: string;
   includeInactive?: boolean;
 };
 
@@ -177,6 +180,25 @@ function mapDocumentType(row: {
   };
 }
 
+const specializationInclude = {
+  specialty: { select: { name: true } },
+} satisfies Prisma.SpecializationInclude;
+
+type SpecializationRow = Prisma.SpecializationGetPayload<{ include: typeof specializationInclude }>;
+
+function mapSpecialization(row: SpecializationRow): SpecializationRecord {
+  return {
+    id: row.id,
+    specialtyId: row.specialtyId,
+    specialtyName: row.specialty.name,
+    code: row.code,
+    name: row.name,
+    isActive: row.isActive,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
+
 const councilInclude = { state: { select: { name: true } } } satisfies Prisma.CouncilInclude;
 
 export function createMasterDataRepository(db: DbClient): MasterDataRepository {
@@ -188,6 +210,14 @@ export function createMasterDataRepository(db: DbClient): MasterDataRepository {
   const loadSpecialty = async (id: string): Promise<SpecialtyRecord | null> => {
     const row = await db.specialty.findUnique({ where: { id } });
     return row ? mapSpecialty(row) : null;
+  };
+
+  const loadSpecialization = async (id: string): Promise<SpecializationRecord | null> => {
+    const row = await db.specialization.findUnique({
+      where: { id },
+      include: specializationInclude,
+    });
+    return row ? mapSpecialization(row) : null;
   };
 
   const loadServiceCategory = async (id: string): Promise<ServiceCategoryRecord | null> => {
@@ -319,6 +349,55 @@ export function createMasterDataRepository(db: DbClient): MasterDataRepository {
           },
         });
         return loadSpecialty(input.id);
+      },
+    },
+
+    specializations: {
+      async list(filters = {}): Promise<SpecializationRecord[]> {
+        const rows = await db.specialization.findMany({
+          where: {
+            ...baseWhere(filters),
+            ...(filters.specialtyId ? { specialtyId: filters.specialtyId } : {}),
+          },
+          include: specializationInclude,
+          orderBy: [{ name: 'asc' }],
+        });
+        return rows.map(mapSpecialization);
+      },
+      findById: loadSpecialization,
+
+      async findByCode(code, specialtyId) {
+        const row = await db.specialization.findFirst({
+          where: { code, specialtyId },
+          include: specializationInclude,
+        });
+        return row ? mapSpecialization(row) : null;
+      },
+
+      async create(input) {
+        const row = await db.specialization.create({
+          data: {
+            id: input.id,
+            specialtyId: input.specialtyId,
+            code: input.code ?? specializationCode(input.name),
+            name: input.name,
+          },
+          include: specializationInclude,
+        });
+        return mapSpecialization(row);
+      },
+
+      async update(input) {
+        await db.specialization.update({
+          where: { id: input.id },
+          data: {
+            ...(input.specialtyId === undefined ? {} : { specialtyId: input.specialtyId }),
+            ...(input.code === undefined ? {} : { code: input.code }),
+            ...(input.name === undefined ? {} : { name: input.name }),
+            ...(input.isActive === undefined ? {} : { isActive: input.isActive }),
+          },
+        });
+        return loadSpecialization(input.id);
       },
     },
 

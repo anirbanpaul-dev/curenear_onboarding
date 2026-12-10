@@ -3,6 +3,7 @@ import { AppError } from '@curenear/shared';
 import { requireUser } from '@/server/session';
 import { getServices } from '@/server/services';
 import { OnboardingWizard } from '@/components/onboarding/wizard';
+import { SpecializationOptionsProvider } from '@/components/onboarding/specialization-options';
 import type { OrganizationDetailDto } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -26,5 +27,9 @@ export default async function EditStaffProviderPage({
   // Dates cross the server/client boundary as ISO strings.
   const serialized = JSON.parse(JSON.stringify(detail)) as OrganizationDetailDto;
 
-  return <OnboardingWizard initial={serialized} />;
+  return (
+    <SpecializationOptionsProvider>
+      <OnboardingWizard initial={serialized} />
+    </SpecializationOptionsProvider>
+  );
 }
