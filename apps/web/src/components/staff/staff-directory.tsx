@@ -470,108 +470,200 @@ export function StaffDirectory() {
       ) : null}
 
       <Card className="overflow-hidden shadow-sm">
-        <Table>
-          <TableHeader className="bg-secondary/70">
-            <TableRow className="hover:bg-transparent">
-              <TableHead className="h-10 text-[11px] font-semibold">Provider</TableHead>
-              <TableHead className="h-10 text-[11px] font-semibold">Type</TableHead>
-              <TableHead className="h-10 text-[11px] font-semibold">Status</TableHead>
-              <TableHead className="h-10 text-[11px] font-semibold">PIN</TableHead>
-              <TableHead className="h-10 text-[11px] font-semibold">Updated</TableHead>
-              <TableHead className="h-10 text-right text-[11px] font-semibold">Action</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {query.isPending
-              ? Array.from({ length: 6 }).map((_, index) => (
-                  <TableRow key={`skeleton-${index}`} className="hover:bg-transparent">
-                    <TableCell colSpan={6} className="px-3 py-3">
-                      <div className="h-4 animate-pulse rounded bg-secondary" />
-                    </TableCell>
-                  </TableRow>
-                ))
-              : null}
-            {!query.isPending && rows.length === 0 ? (
-              <TableRow className="hover:bg-transparent">
-                <TableCell colSpan={6} className="py-16 text-center">
-                  <p className="text-sm font-medium">No providers match these filters</p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Only providers you onboarded appear here.
-                  </p>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="mt-3"
-                    onClick={() => router.replace('/staff/providers')}
+        {/* Phone: one card per provider. The table needs more width than a phone has. */}
+        <ul className="divide-y md:hidden">
+          {query.isPending
+            ? Array.from({ length: 5 }).map((_, index) => (
+                <li key={`card-skeleton-${index}`} className="space-y-2 p-3">
+                  <div className="h-4 w-2/3 animate-pulse rounded bg-secondary" />
+                  <div className="h-3 w-1/3 animate-pulse rounded bg-secondary" />
+                </li>
+              ))
+            : null}
+          {!query.isPending && rows.length === 0 ? (
+            <li className="px-4 py-10 text-center">
+              <p className="text-sm font-medium">No providers match these filters</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Only providers you onboarded appear here.
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-3"
+                onClick={() => router.replace('/staff/providers')}
+              >
+                Reset filters
+              </Button>
+            </li>
+          ) : null}
+          {rows.map((row) => {
+            const action = actionFor(row.status);
+            return (
+              <li key={row.id} className="space-y-2 p-3">
+                <div className="min-w-0">
+                  <Link
+                    href={`/staff/providers/${row.id}/edit`}
+                    className="block truncate text-sm font-medium underline-offset-4 hover:underline"
                   >
-                    Reset filters
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ) : null}
-            {rows.map((row) => {
-              const action = actionFor(row.status);
-              return (
-                <TableRow key={row.id} className="odd:bg-card even:bg-secondary/10">
-                  <TableCell className="px-3 py-2.5">
-                    <div className="min-w-56 max-w-80">
-                      <Link
-                        href={`/staff/providers/${row.id}/edit`}
-                        className="font-medium underline-offset-4 hover:underline"
-                      >
-                        {row.legalName ?? 'Untitled draft'}
-                      </Link>
-                      <p className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
-                        <span className="font-mono">{row.code}</span>
-                        {row.tradeName ? (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            <span className="truncate">{row.tradeName}</span>
-                          </>
-                        ) : null}
-                      </p>
-                      {row.changeRequest ? (
-                        <p className="mt-1 rounded border-l-2 border-amber-500 bg-amber-50 px-2 py-1 text-xs text-amber-900">
-                          {row.changeRequest.comment}
-                        </p>
-                      ) : null}
-                    </div>
-                  </TableCell>
-                  <TableCell className="px-3 py-2.5 text-sm text-muted-foreground">
+                    {row.legalName ?? 'Untitled draft'}
+                  </Link>
+                  <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                    <span className="font-mono">{row.code}</span>
+                    {row.tradeName ? (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="truncate">{row.tradeName}</span>
+                      </>
+                    ) : null}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-card px-2 py-1 text-xs font-medium">
+                    <span
+                      className={cn('h-1.5 w-1.5 rounded-full', statusDot[row.status])}
+                      aria-hidden="true"
+                    />
+                    {organizationStatusLabels[row.status]}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
                     {providerTypeLabels[row.providerType]}
-                  </TableCell>
-                  <TableCell className="px-3 py-2.5">
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-card px-2 py-1 text-xs font-medium">
-                      <span
-                        className={cn('h-1.5 w-1.5 rounded-full', statusDot[row.status])}
-                        aria-hidden="true"
-                      />
-                      {organizationStatusLabels[row.status]}
-                    </span>
-                  </TableCell>
-                  <TableCell className="px-3 py-2.5 font-mono text-xs">
-                    {row.primaryPinCode ?? '—'}
-                  </TableCell>
-                  <TableCell className="px-3 py-2.5 text-xs text-muted-foreground">
-                    {formatDate(row.updatedAt)}
-                  </TableCell>
-                  <TableCell className="px-3 py-2.5 text-right">
-                    <Link
-                      href={`/staff/providers/${row.id}/edit`}
-                      className={
-                        action.tone === 'primary'
-                          ? 'inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground hover:opacity-90'
-                          : 'inline-flex h-8 items-center rounded-md border px-3 text-xs font-medium hover:bg-accent/60'
-                      }
+                  </span>
+                  <span aria-hidden="true" className="text-xs text-muted-foreground">
+                    ·
+                  </span>
+                  <span className="font-mono text-xs text-muted-foreground">
+                    {row.primaryPinCode ?? 'No PIN'}
+                  </span>
+                </div>
+                {row.changeRequest ? (
+                  <p className="rounded border-l-2 border-amber-500 bg-amber-50 px-2 py-1 text-xs text-amber-900">
+                    {row.changeRequest.comment}
+                  </p>
+                ) : null}
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] text-muted-foreground">
+                    Updated {formatDate(row.updatedAt)}
+                  </span>
+                  <Link
+                    href={`/staff/providers/${row.id}/edit`}
+                    className={
+                      action.tone === 'primary'
+                        ? 'inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground hover:opacity-90'
+                        : 'inline-flex h-8 items-center rounded-md border px-3 text-xs font-medium hover:bg-accent/60'
+                    }
+                  >
+                    {action.label}
+                  </Link>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+
+        <div className="hidden md:block">
+          <Table>
+            <TableHeader className="bg-secondary/70">
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="h-10 text-[11px] font-semibold">Provider</TableHead>
+                <TableHead className="h-10 text-[11px] font-semibold">Type</TableHead>
+                <TableHead className="h-10 text-[11px] font-semibold">Status</TableHead>
+                <TableHead className="h-10 text-[11px] font-semibold">PIN</TableHead>
+                <TableHead className="h-10 text-[11px] font-semibold">Updated</TableHead>
+                <TableHead className="h-10 text-right text-[11px] font-semibold">Action</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {query.isPending
+                ? Array.from({ length: 6 }).map((_, index) => (
+                    <TableRow key={`skeleton-${index}`} className="hover:bg-transparent">
+                      <TableCell colSpan={6} className="px-3 py-3">
+                        <div className="h-4 animate-pulse rounded bg-secondary" />
+                      </TableCell>
+                    </TableRow>
+                  ))
+                : null}
+              {!query.isPending && rows.length === 0 ? (
+                <TableRow className="hover:bg-transparent">
+                  <TableCell colSpan={6} className="py-16 text-center">
+                    <p className="text-sm font-medium">No providers match these filters</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Only providers you onboarded appear here.
+                    </p>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="mt-3"
+                      onClick={() => router.replace('/staff/providers')}
                     >
-                      {action.label}
-                    </Link>
+                      Reset filters
+                    </Button>
                   </TableCell>
                 </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
+              ) : null}
+              {rows.map((row) => {
+                const action = actionFor(row.status);
+                return (
+                  <TableRow key={row.id} className="odd:bg-card even:bg-secondary/10">
+                    <TableCell className="px-3 py-2.5">
+                      <div className="min-w-56 max-w-80">
+                        <Link
+                          href={`/staff/providers/${row.id}/edit`}
+                          className="font-medium underline-offset-4 hover:underline"
+                        >
+                          {row.legalName ?? 'Untitled draft'}
+                        </Link>
+                        <p className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
+                          <span className="font-mono">{row.code}</span>
+                          {row.tradeName ? (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="truncate">{row.tradeName}</span>
+                            </>
+                          ) : null}
+                        </p>
+                        {row.changeRequest ? (
+                          <p className="mt-1 rounded border-l-2 border-amber-500 bg-amber-50 px-2 py-1 text-xs text-amber-900">
+                            {row.changeRequest.comment}
+                          </p>
+                        ) : null}
+                      </div>
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 text-sm text-muted-foreground">
+                      {providerTypeLabels[row.providerType]}
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-card px-2 py-1 text-xs font-medium">
+                        <span
+                          className={cn('h-1.5 w-1.5 rounded-full', statusDot[row.status])}
+                          aria-hidden="true"
+                        />
+                        {organizationStatusLabels[row.status]}
+                      </span>
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 font-mono text-xs">
+                      {row.primaryPinCode ?? '—'}
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 text-xs text-muted-foreground">
+                      {formatDate(row.updatedAt)}
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 text-right">
+                      <Link
+                        href={`/staff/providers/${row.id}/edit`}
+                        className={
+                          action.tone === 'primary'
+                            ? 'inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground hover:opacity-90'
+                            : 'inline-flex h-8 items-center rounded-md border px-3 text-xs font-medium hover:bg-accent/60'
+                        }
+                      >
+                        {action.label}
+                      </Link>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t bg-secondary/20 px-3 py-2">
           <span className="text-xs text-muted-foreground">
